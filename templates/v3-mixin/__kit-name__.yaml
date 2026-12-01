@@ -1,0 +1,22 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: <name>
+description: <この mixin で何ができるか (README の冒頭の 1 文と同じ)>
+
+# provides:
+#   - "<name>@<version>"
+# requires:
+#   - "<name>"
+
+# args:
+#   <argName>:
+#     description: <...>
+#     required: true
+
+# capabilities:
+#   - type: com.docker.sandbox/<type>@<n>
+#     description: <ユーザに見せる説明>
+#     # <なぜこう設定したか>
+#     config: {}

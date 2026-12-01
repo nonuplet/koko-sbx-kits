@@ -27,6 +27,11 @@ Kit v3 もまだ確定していないため、仕様の変更が多い。
 
 - [Docker Sandbox Kit Specification v3](https://github.com/docker/sandbox-kit-spec)
 
+## 実装に関するルール
+
+- ファイル編集後は PostToolUse hook で `dprint fmt` が自動実行される。
+- 新しい mixin を作るときは、`v3-mixins/README.md` の「新しい mixin を作るとき」に従い、`templates/v3-mixin/` から作る。
+
 ## ドキュメントに関するルール
 
 - CLAUDE.md に新しい情報を追記する場合、プロジェクト固有の情報、コードを読んでも分かりづらい内容のみ追加する。一目ですぐわかるような内容や、一般論で説明できる内容は追記しない。
