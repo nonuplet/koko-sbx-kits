@@ -39,11 +39,13 @@ kits:
 
 ## 依存
 
-<!-- requires の各項目と、それを provides する kit のパスを書く。例:
+<!-- requires / integrates の各項目と、それを provides する kit のパスを書く。例:
 - `proto`: `proto/proto` も kits に入れる
+- `node-modules-volume` (任意): `node/node-modules-volume` を kits に入れると、その後に実行される
 -->
 
 - `<requires の名前>`: `<group>/<name>` も kits に入れる
+- `<integrates の名前>` (任意): `<group>/<name>` を kits に入れると、その後に実行される
 
 ## 注意点
 

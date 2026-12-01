@@ -7,7 +7,13 @@ description: <この mixin で何ができるか (README の冒頭の 1 文と�
 
 # provides:
 #   - "<name>@<version>"
+# # requires / integrates のどちらも、provides する kit が自分より先に実行される。
+# # 相手を自分より後に実行させる書き方は無いので、そうしたいときは相手の kit 側に integrates を書く
+# # 必須の依存。provides する kit が無いとエラーになる
 # requires:
+#   - "<name>"
+# # 任意の依存。provides する kit が無くてもエラーにならない
+# integrates:
 #   - "<name>"
 
 # args:
