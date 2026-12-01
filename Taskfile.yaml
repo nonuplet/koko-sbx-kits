@@ -1,0 +1,12 @@
+version: "3"
+
+tasks:
+  fmt:
+    desc: dprint によるコード整形
+    cmds:
+      - dprint fmt
+
+  check:
+    desc: dprint の整形漏れチェック
+    cmds:
+      - dprint check
