@@ -1,0 +1,34 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: github-docs
+description: GitHubに関連するドキュメントページへのアクセスを許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: GitHub と gh のドキュメントの読み取りを許可する
+    config:
+      runtime:
+        allow:
+          # GitHub公式ドキュメント
+          - hosts: [docs.github.com]
+            methods: [GET, HEAD] # 読み取りだけ許可
+            paths:
+              - /en/** # 英語版の記事ページ（REST/GraphQL/Actions/CLIなど全部、Enterprise版も含む）
+              - /api/article # 記事の本文とメタデータをまとめてJSONで取得（?pathname=...）
+              - /api/article/** # 記事を個別に取得（/body: Markdown本文、/meta: メタデータ）
+              - /api/pagelist/** # 言語・バージョンごとの全ページパス一覧（例: /api/pagelist/en/free-pro-team@latest）
+              - /api/search/** # ドキュメント全文検索（例: /api/search/v1?query=...）
+              - /llms.txt # AIエージェント向けのページ案内
+          # GitHub CLI（gh）公式サイト
+          - hosts: [cli.github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /manual # gh マニュアルのトップページ
+              - /manual/** # コマンドごとのページ（例: /manual/gh_pr_create）
+          # GitHubリポジトリのファイル本体（任意）
+          - hosts: [raw.githubusercontent.com]
+            methods: [GET, HEAD] # 読み取りだけ許可
+            paths:
+              - /cli/cli/** # gh リポジトリのREADMEや docs/ 配下（インストール方法など）

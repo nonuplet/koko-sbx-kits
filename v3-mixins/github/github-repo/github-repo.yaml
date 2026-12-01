@@ -1,0 +1,42 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: github-repo
+description: 指定した GitHub リポジトリへの git fetch / push と REST API の読み取りを許可する
+
+args:
+  repo:
+    required: true
+    description: 許可するリポジトリ (<owner>/<name>)
+    # 値は network-policy の paths にそのまま入るので、* や / の追加でパスを広げられないようにする
+    # owner は英数字とハイフンだけ、リポジトリ名は加えて _ と . が使える (GitHub の命名規則)
+    pattern: "^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: GitHub の ${{ kit.args.repo }} への git fetch / push と REST API の読み取りを許可する
+    config:
+      runtime:
+        allow:
+          # git の smart HTTP。clone の URL は .git 付き・無しのどちらでも通るので両方書く。
+          # paths にはクエリ (?service=...) が含まれないので、info/refs は fetch / push 共通
+          - hosts: [github.com]
+            methods: [GET]
+            paths:
+              - /${{ kit.args.repo }}/info/refs
+              - /${{ kit.args.repo }}.git/info/refs
+          - hosts: [github.com]
+            methods: [POST]
+            paths:
+              - /${{ kit.args.repo }}/git-upload-pack
+              - /${{ kit.args.repo }}/git-receive-pack
+              - /${{ kit.args.repo }}.git/git-upload-pack
+              - /${{ kit.args.repo }}.git/git-receive-pack
+          # gh コマンドの REST の読み取り (gh pr diff / gh run view など)。
+          # GraphQL (/graphql) はパスでリポジトリを絞れないので、ここでは許可しない
+          - hosts: [api.github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /repos/${{ kit.args.repo }}
+              - /repos/${{ kit.args.repo }}/**
