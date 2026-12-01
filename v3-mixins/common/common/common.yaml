@@ -1,0 +1,12 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: common
+description: どのプロジェクトでも使う共通の設定を入れる
+
+capabilities:
+  - type: com.docker.sandbox/git-identity@1
+    description: コミットの author をホストの Git 設定に合わせる
+    # common はどのプロジェクトにも入れるので、identity を用意できない環境でも sandbox を作れるようにする
+    optional: true
