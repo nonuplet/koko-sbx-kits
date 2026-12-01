@@ -1,3 +1,32 @@
+# koko-sbx-kits
+
+Docker Sandboxes (sbx) の kit v3 と sbxenv を取り扱うリポジトリ。
+
+## sbx の仕様調査
+
+sbx はまだ v1.0 になっておらず、更新が早く、破壊的変更も多い。
+基本的な実装は既存のコードを見て進めて構わないが、必要に応じてドキュメントの調査を行う。
+
+以下の作業の場合は、実装前に必ずドキュメントの調査を行うこと。
+
+- 破壊的変更で既存ファイルのままだと動かなくなったとき
+- リファクタ・改善を行うとき
+- 仕様の調査を求められたとき
+
+### ドキュメント参照先
+
+docs.docker.com のページは、末尾のドメインを `.md` にすることでMarkdown形式で取得できる。調査するときはこちらを使う。
+
+- [Docker Sandbox](https://docs.docker.com/ai/sandboxes.md)
+  - 基本的にはここから参照する
+- [Docker関連ドキュメントの入口](https://docs.docker.com/llms.txt)
+  - ここだけ例外的に.txt
+
+Kit v3 もまだ確定していないため、仕様の変更が多い。
+新しい `type` などが追加されることもある。
+
+- [Docker Sandbox Kit Specification v3](https://github.com/docker/sandbox-kit-spec)
+
 ## ドキュメントに関するルール
 
 - CLAUDE.md に新しい情報を追記する場合、プロジェクト固有の情報、コードを読んでも分かりづらい内容のみ追加する。一目ですぐわかるような内容や、一般論で説明できる内容は追記しない。
