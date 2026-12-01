@@ -79,3 +79,4 @@ result-*
 
 ### Project Settings
 tmp/
+.refs/
