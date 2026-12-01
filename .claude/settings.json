@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(task fmt)",
+      "Bash(task check)",
+      "Bash(task --list)",
+      "Bash(task --list-all)",
+      "Bash(dprint fmt)",
+      "Bash(dprint check)",
+      "Bash(dprint file-paths)"
+    ],
+    "ask": [
+      "Edit(.gitignore)",
+      "Edit(CLAUDE.md)",
+      "Edit(README.md)",
+      "Edit(Taskfile.yaml)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Edit(.zed/**)",
+      "Edit(.editorconfig)",
+      "Edit(dprint.json)",
+      "Edit(LICENSE)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "dprint fmt"
+          }
+        ]
+      }
+    ]
+  }
+}
