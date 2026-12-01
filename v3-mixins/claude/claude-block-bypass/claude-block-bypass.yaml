@@ -1,0 +1,22 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: claude-block-bypass
+description: Claude Code の bypass モードを管理設定で禁止する
+
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    description: Claude Code の管理設定で bypass モードを禁止する
+    config:
+      install:
+        # sbx-kit-claude の起動コマンドには --dangerously-skip-permissions が付いていて、mixin からは外せない。
+        # 管理設定の disableBypassPermissionsMode があるとこのフラグは無視され、設定の defaultMode (無ければ Claude Code の既定) で起動する。
+        # lifecycle の files は agent 所有で書かれ agent が書き換えられるので、root の install hook で置く。
+        # managed-settings.json を直接書くと他の kit の管理設定を上書きしてしまうので、drop-in に置く。
+        # drop-in は名前順に後のファイルが単一の値を上書きするので、後ろの方に並ぶ名前にする
+        - description: bypass モードを禁止する管理設定を置く
+          user: "0"
+          command: |
+            mkdir -p /etc/claude-code/managed-settings.d
+            printf '%s\n' '{"permissions":{"disableBypassPermissionsMode":"disable"}}' > /etc/claude-code/managed-settings.d/90-claude-block-bypass.json
