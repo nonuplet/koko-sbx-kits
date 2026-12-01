@@ -1,6 +1,7 @@
 # koko-sbx-kits
 
 Docker Sandboxes (sbx) の kit v3 と sbxenv を取り扱うリポジトリ。
+今のところ `docker.io/docker/sbx-kit-claude` のキットを最初に読み込むことを前提としている。
 
 ## sbx の仕様調査
 
