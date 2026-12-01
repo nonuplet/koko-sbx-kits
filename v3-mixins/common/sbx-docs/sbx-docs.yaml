@@ -1,0 +1,41 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: sbx-docs
+description: sandbox 内から sbx と Kit のドキュメントを読めるようにする
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sbx のドキュメントと Kit の仕様の読み取りを許可する
+    config:
+      runtime:
+        allow:
+          # sbx のドキュメント (.md 版と llms.txt も同じホスト)。
+          # docs.docker.com には sbx 以外のページもあるが、読み取りだけなのでパスは絞らない
+          - hosts: [docs.docker.com]
+            methods: [GET, HEAD]
+          # Kit の仕様 (docker/sandbox-kit-spec) と sbx のリリースノート (docker/sbx-releases)。
+          # github.com 全体を開けると任意のリポジトリを読み書きできてしまうので、この 2 つの読み取りに絞る。
+          # bounded な allow ではホストに * を使えないので、ホストごとに書く
+          - hosts: [github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /docker/sandbox-kit-spec
+              - /docker/sandbox-kit-spec/**
+              - /docker/sbx-releases
+              - /docker/sbx-releases/**
+          # raw ファイル (スキーマや仕様の Markdown) の取得元
+          - hosts: [raw.githubusercontent.com]
+            methods: [GET, HEAD]
+            paths:
+              - /docker/sandbox-kit-spec/**
+              - /docker/sbx-releases/**
+          # gh release view / gh api などで読むとき用
+          - hosts: [api.github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /repos/docker/sandbox-kit-spec
+              - /repos/docker/sandbox-kit-spec/**
+              - /repos/docker/sbx-releases
+              - /repos/docker/sbx-releases/**
