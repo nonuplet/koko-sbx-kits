@@ -49,8 +49,8 @@ capabilities:
         - description: バインドに使う mount コマンドを入れる
           user: "0"
           command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 mount
-        # バインドは startup hook でも行うが、作成時に install hook と startup hook のどちらが先に動くかは
-        # 仕様で決まっていない。node-setup の install hook より先にバインドするため、install hook でも行う
+        # sbx では、作成時は install hook がすべて終わってから startup hook が動く。
+        # node-setup の install hook より先にバインドするため、install hook でも行う
         - description: node_modules を sandbox の中のディレクトリにバインドする
           user: "0"
           env: [WORKSPACE_DIR]
@@ -66,7 +66,9 @@ capabilities:
             - bash
             - /usr/local/lib/sbx-kits/node-modules-bind/pnpm-store.sh
             - "--dirs=${{ kit.args.dirs }}"
-      # バインドマウントは stop で外れるので、起動のたびに付け直す
+      # バインドマウントは stop で外れるので、起動のたびに付け直す。
+      # sbx では startup hook は agent と並行して動き、バインドの前に agent が動き出すことがある。
+      # 確実に先に動かすには workload の entrypoint で行う必要があり、mixin からはできない
       startup:
         - description: node_modules を sandbox の中のディレクトリにバインドする
           user: "0"
