@@ -34,12 +34,13 @@ kits:
 - `node-install`: `node/node-install`
 - `proto-node`: `proto/proto-node`
 - `node-modules-volume`: `node/node-modules-volume`
+- `node-modules-bind`: `node/node-modules-bind`
 
 ## 注意点
 
 - node もパッケージマネージャも入れない。node と、npm 以外のパッケージマネージャ (pnpm / yarn / bun) は、`.prototools` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
 - node を入れる kit は、PATH を `/etc/sandbox-persistent.sh` に追記している必要がある。install hook はこのファイルを読み込んでから node を探す
-- direct モードではワークスペースがホストと共有されるので、ホストの `node_modules` が sandbox (Linux) 用のもので上書きされる。ネイティブモジュールを含むとホストで動かなくなるので、`node/node-modules-volume` で `node_modules` を volume に置く
+- direct モードではワークスペースがホストと共有されるので、ホストの `node_modules` が sandbox (Linux) 用のもので上書きされる。ネイティブモジュールを含むとホストで動かなくなるので、`node/node-modules-volume` か `node/node-modules-bind` で `node_modules` をホストと分ける
 - runtime ではレジストリへの接続を許可していない。sandbox の中でパッケージを追加するときは、レジストリを別途許可する
 - インストールは sandbox の作成時にだけ動く。lockfile を変えても、既存の sandbox には反映されない
 - lockfile は `dir` の直下だけを見る。モノレポでは lockfile のあるディレクトリを `dir` にする

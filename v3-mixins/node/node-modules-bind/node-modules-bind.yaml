@@ -1,0 +1,77 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: node-modules-bind
+description: ワークスペースの node_modules に、ホストと共有しない sandbox の中のディレクトリをバインドマウントする
+
+# node-setup が integrates: ["node-modules-bind"] で、この kit の後に動くようにするため。
+# 同じ名前を provides する kit が 2 つあるとエラーになるので、この kit は 1 つしか入れられない
+# (複数のディレクトリは dirs で指定する)
+version: "1.0.0"
+provides:
+  - "node-modules-bind"
+
+# pnpm の store を pnpm config set で設定するので、pnpm を入れる kit の後に動かす。
+# どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "proto"
+  - "mise"
+  - "node-install"
+  - "proto-node"
+
+args:
+  dirs:
+    default: "."
+    # カンマ区切り。各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。
+    # 使える文字は node-setup の dir と揃える
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)(,(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*))*$'
+    description: node_modules を置くディレクトリ (ワークスペースからの相対パス) のカンマ区切り。pnpm の store は先頭のディレクトリに置く
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: mount コマンドのインストール中だけ、apt のリポジトリへの接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          - deb.debian.org
+          - dhi.io
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: node_modules を sandbox の中のディレクトリにバインドし、pnpm の store をその中に置く
+    config:
+      # スクリプトは node-modules-bind.dockerfile で入れ、args は argv で渡す。
+      # volume@1 と違い、ワークスペースのパスを kit の解決時に決める必要がないので、hook で WORKSPACE_DIR を使う
+      install:
+        # ベースイメージ (sbx/shell) には mount が無い (mountpoint は util-linux にある)。
+        # 入れたものは writable layer に残るので、startup hook でも使える
+        - description: バインドに使う mount コマンドを入れる
+          user: "0"
+          command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 mount
+        # バインドは startup hook でも行うが、作成時に install hook と startup hook のどちらが先に動くかは
+        # 仕様で決まっていない。node-setup の install hook より先にバインドするため、install hook でも行う
+        - description: node_modules を sandbox の中のディレクトリにバインドする
+          user: "0"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-bind/bind.sh
+            - "--dirs=${{ kit.args.dirs }}"
+        # pnpm は XDG_CONFIG_HOME があるとその下のグローバル設定を使うので、hook にも見せる
+        - description: pnpm の store をバインドした node_modules の中に置く
+          user: "1000"
+          env: [WORKSPACE_DIR, XDG_CONFIG_HOME]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-bind/pnpm-store.sh
+            - "--dirs=${{ kit.args.dirs }}"
+      # バインドマウントは stop で外れるので、起動のたびに付け直す
+      startup:
+        - description: node_modules を sandbox の中のディレクトリにバインドする
+          user: "0"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-bind/bind.sh
+            - "--dirs=${{ kit.args.dirs }}"

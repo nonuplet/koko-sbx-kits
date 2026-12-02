@@ -5,7 +5,7 @@ kind: mixin
 displayName: node-setup
 description: ワークスペースの package.json の依存パッケージを、プロジェクトのパッケージマネージャでインストールする
 
-# node / パッケージマネージャを入れる kit と node_modules の volume を用意する kit の後に動かす。
+# node / パッケージマネージャを入れる kit と node_modules の置き場所を用意する kit の後に動かす。
 # どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
 integrates:
   - "proto"
@@ -13,6 +13,7 @@ integrates:
   - "node-install"
   - "proto-node"
   - "node-modules-volume"
+  - "node-modules-bind"
 
 args:
   packageManager:
