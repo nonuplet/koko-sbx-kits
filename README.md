@@ -2,7 +2,7 @@
 
 Docker Sandboxes (`sbx`) の `Kit v3` と `sbxenv`をまとめたリポジトリです。
 
-今のところ `docker.io/docker/sbx-kit-claude` のキットをベースにすることを前提にしています。
+今のところ `sbx/shell` + `sbx/claude-mixin` のキットをベースにすることを前提にして検証しています。
 恐らく codex でも問題なく動くとは思いますが、サポートはしていません。
 
 ## ディレクトリ構成

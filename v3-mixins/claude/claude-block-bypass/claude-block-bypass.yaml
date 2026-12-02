@@ -10,7 +10,7 @@ capabilities:
     description: Claude Code の管理設定で bypass モードを禁止する
     config:
       install:
-        # sbx-kit-claude の起動コマンドには --dangerously-skip-permissions が付いていて、mixin からは外せない。
+        # sbx/claude-mixin の起動コマンドには --dangerously-skip-permissions が付いていて、mixin からは外せない。
         # 管理設定の disableBypassPermissionsMode があるとこのフラグは無視され、設定の defaultMode (無ければ Claude Code の既定) で起動する。
         # lifecycle の files は agent 所有で書かれ agent が書き換えられるので、root の install hook で置く。
         # managed-settings.json を直接書くと他の kit の管理設定を上書きしてしまうので、drop-in に置く。
