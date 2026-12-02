@@ -1,7 +1,7 @@
 # claude-block-bypass
 
 Claude Code の bypass モードを管理設定で禁止する。
-`sbx/claude` など、 `--dangerously-skip-permission` がデフォルトで付いてしまう workload で使う。
+`sbx/claude` など、 `--dangerously-skip-permissions` がデフォルトで付いてしまう workload で使う。
 
 ## sandbox への変更
 

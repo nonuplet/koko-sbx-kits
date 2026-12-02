@@ -35,6 +35,11 @@ if [ -z "${WORKSPACE_DIR:-}" ]; then
 	echo "ワークスペースが無いので、依存パッケージのインストールを飛ばす"
 	exit 0
 fi
+# 既定値の . は必ずあるので、無いのは dir を明示したときだけ。設定のミスとして止める
+if [ ! -d "$WORKSPACE_DIR/$dir" ]; then
+	echo "dir 引数のディレクトリ ($dir) がワークスペースに無い" >&2
+	exit 1
+fi
 cd "$WORKSPACE_DIR/$dir"
 if [ ! -f package.json ]; then
 	echo "package.json が無いので、依存パッケージのインストールを飛ばす"
