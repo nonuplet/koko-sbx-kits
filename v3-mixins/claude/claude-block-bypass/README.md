@@ -1,6 +1,7 @@
 # claude-block-bypass
 
-Claude Code の bypass モードを管理設定で禁止する
+Claude Code の bypass モードを管理設定で禁止する。
+`sbx/claude` など、 `--dangerously-skip-permission` がデフォルトで付いてしまう workload で使う。
 
 ## sandbox への変更
 
@@ -18,4 +19,5 @@ kits:
 
 ## 注意点
 
+- `sbx/shell` + `sbx/claude-mixin` では不要。
 - sandbox の `agent` ユーザは passwordless sudo を持つため、root 所有にしても sandbox 内から設定を消すことはできる。agent が自分で外さないようにするための設定であり、境界ではない
