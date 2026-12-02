@@ -11,24 +11,34 @@ version: "1.0.0"
 provides:
   - "node-modules-volume"
 
+# pnpm の store を pnpm config set で設定するので、pnpm を入れる kit の後に動かす。
+# どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "proto"
+  - "mise"
+  - "node-install"
+  - "proto-node"
+
 args:
   projectDir:
     required: true
     # volume の path は kit の解決時に決まり、その時点ではワークスペースの環境変数 (WORKSPACE_DIR) がまだ無いので、
     # sbxenv.yaml から env.projectDir を渡してもらう (direct モードでは sandbox の中でも同じパスになる)。
-    # hook のシェルのコードにそのまま埋め込むので、シェルの特殊文字は通さない
+    # hook には argv で渡すのでシェルの特殊文字は問題にならないが、
+    # volume の path で空白などを含むパスを扱えるか確かめていないので、使える文字を絞ったままにする
     pattern: "^/[A-Za-z0-9._/-]*$"
     description: ワークスペースの絶対パス (sbxenv.yaml から env.projectDir を渡す)
   dir:
     default: "."
     # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。
-    # projectDir と同じく、シェルの特殊文字も通さない
+    # 使える文字は projectDir と同じ理由で絞る
     pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
-    description: node_modules を置くディレクトリ (package.json のあるディレクトリ。ワークスペースからの相対パス)
+    description: node_modules を置くディレクトリ (package.json のあるディレクトリ。projectDir からの相対パス)
   size:
     default: "4g"
-    pattern: "^[0-9]+([kKmMgGtT][iI]?[bB]?)?$"
-    description: volume のサイズ (512m、4g など)。作成後は変更できない
+    # 単位の無い値はバイト数になり、4g のつもりの 4 で 4 バイトの volume ができてしまうので、単位を必須にする
+    pattern: "^[1-9][0-9]*[kKmMgGtT][iI]?[bB]?$"
+    description: volume のサイズ (512m、4g など。単位は必須)。作成後は変更できない
 
 capabilities:
   - type: com.docker.sandbox/volume@1
@@ -42,30 +52,22 @@ capabilities:
   - type: com.docker.sandbox/lifecycle@1
     description: node_modules の volume を空にし、pnpm の store を volume に置く
     config:
+      # スクリプトは node-modules-volume.dockerfile で入れ、args は argv で渡す。
+      # install hook は sandbox の作成時にだけ動く (起動のたびには動かない)
       install:
-        # install hook は sandbox の作成時にだけ動く (起動のたびには動かない)。
-        # volume は sandbox を削除しても残り、同じ名前で作り直すと付け直されるが、
-        # 前の sandbox の途中の状態 (中身が空のファイルなど) が残っていることがあるので、作成時に空にする。
-        # あわせて、ext4 のルートにある root 所有の lost+found も消える
-        # (残すと pnpm がパッケージとして読み、Permission denied で install が失敗する)
         - description: node_modules の volume を空にして agent の所有にする
           user: "0"
-          command: |
-            dir="${{ kit.args.projectDir }}/${{ kit.args.dir }}/node_modules"
-            find "$dir" -mindepth 1 -delete
-            chown 1000:1000 "$dir"
-        # store は node_modules と同じファイルシステムにないとハードリンクを張れない。
-        # volume の外 (既定の store) にすると、pnpm がワークスペース直下に .pnpm-store を作る。
-        # この時点ではまだ pnpm が入っていないことがある (proto などの hook で入る) ので、
-        # pnpm config set ではなくグローバル設定ファイルを直接書く。
-        # グローバル設定を config.yaml と rc (ini) のどちらから読むかは pnpm のバージョンで違うので、両方に書く
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-volume/clean.sh
+            - "--project-dir=${{ kit.args.projectDir }}"
+            - "--dir=${{ kit.args.dir }}"
+        # pnpm は XDG_CONFIG_HOME があるとその下のグローバル設定を使うので、hook にも見せる
         - description: pnpm の store を node_modules と同じ volume に置く
           user: "1000"
-          command: |
-            store="${{ kit.args.projectDir }}/${{ kit.args.dir }}/node_modules/.pnpm-store"
-            config_dir="$HOME/.config/pnpm"
-            install -d "$config_dir"
-            grep -q '^storeDir:' "$config_dir/config.yaml" 2>/dev/null \
-              || printf 'storeDir: %s\n' "$store" >> "$config_dir/config.yaml"
-            grep -q '^store-dir=' "$config_dir/rc" 2>/dev/null \
-              || printf 'store-dir=%s\n' "$store" >> "$config_dir/rc"
+          env: [XDG_CONFIG_HOME]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-volume/pnpm-store.sh
+            - "--project-dir=${{ kit.args.projectDir }}"
+            - "--dir=${{ kit.args.dir }}"
