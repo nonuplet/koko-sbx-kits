@@ -1,0 +1,61 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: node-setup
+description: ワークスペースの package.json の依存パッケージを、プロジェクトのパッケージマネージャでインストールする
+
+# node / パッケージマネージャを入れる kit と node_modules の volume を用意する kit の後に動かす。
+# どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "proto"
+  - "mise"
+  - "node-install"
+  - "proto-node"
+  - "node-modules-volume"
+
+args:
+  packageManager:
+    default: "auto"
+    enum: [auto, npm, pnpm, yarn, bun]
+    description: 使うパッケージマネージャ。auto は package.json の packageManager、lockfile の順に判定し、どちらも無ければ npm
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: package.json のあるディレクトリ (ワークスペースからの相対パス)
+  ignoreScripts:
+    default: "false"
+    enum: ["true", "false"]
+    description: true にすると、依存パッケージの postinstall などのスクリプトを実行しない
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: 依存パッケージのインストール中だけ、npm のレジストリへの接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime の registry の許可は別の kit に任せる
+      install:
+        allow:
+          - registry.npmjs.org
+          # yarn (berry) の既定のレジストリ
+          - registry.yarnpkg.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: 依存パッケージをインストールする
+    config:
+      install:
+        # スクリプトは node-setup.dockerfile で入れる。
+        # args は argv で渡し、シェルのコードとして解釈させない。
+        # 値が arg の参照だけの要素は展開後に型が変わり (false は bool、123 は整数)、
+        # command の要素が文字列でなくなってエラーになるので、--name=値 の形にして常に文字列にする。
+        # (コメントの中でも arg の参照の書き方はビルドで展開されるので、ここには書かない)
+        # sandbox-persistent.sh は bash 向けに書かれていることがあるので、bash で実行する
+        - description: 依存パッケージをインストールする
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-setup/install.sh
+            - "--package-manager=${{ kit.args.packageManager }}"
+            - "--dir=${{ kit.args.dir }}"
+            - "--ignore-scripts=${{ kit.args.ignoreScripts }}"
