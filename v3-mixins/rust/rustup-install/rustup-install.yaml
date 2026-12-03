@@ -1,0 +1,42 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: rustup-install
+description: rustup と、Rust のビルドに使うリンカ (build-essential) を入れる
+
+# rust-setup などの rustup を使う kit を、rustup を入れた後に動かすため
+version: "1.0.0"
+provides:
+  - "rustup-install"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、apt のミラーと rustup の配布元への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          # build-essential の apt-get 用
+          - deb.debian.org
+          - dhi.io
+          # rustup のインストーラ (rustup-init.sh)
+          - sh.rustup.rs
+          # インストーラが取得する rustup-init 本体
+          - static.rust-lang.org
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: rustup とリンカを入れる
+    config:
+      install:
+        # build-essential はリンカ (cc) と libc の開発用ファイルのため
+        - description: build-essential を入れる
+          user: "0"
+          command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 build-essential
+        # apt の rustup は古く、rust-setup が使う機能に対応していないことがあるので、公式のインストーラで最新を入れる。
+        # スクリプトは rustup-install.dockerfile で入れる
+        - description: rustup を入れる
+          user: "1000"
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/rustup-install/install.sh
