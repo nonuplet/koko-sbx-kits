@@ -50,10 +50,12 @@ capabilities:
         # 値が arg の参照だけの要素は展開後に型が変わり (false は bool、123 は整数)、
         # command の要素が文字列でなくなってエラーになるので、--name=値 の形にして常に文字列にする。
         # (コメントの中でも arg の参照の書き方はビルドで展開されるので、ここには書かない)
-        # sandbox-persistent.sh は bash 向けに書かれていることがあるので、bash で実行する
+        # sandbox-persistent.sh は bash 向けに書かれていることがあるので、bash で実行する。
+        # pnpm は XDG_CONFIG_HOME があるとその下のグローバル設定を使うので、hook にも見せる
+        # (node-modules-volume などが pnpm config set --global で設定した store-dir を読むため)
         - description: 依存パッケージをインストールする
           user: "1000"
-          env: [WORKSPACE_DIR]
+          env: [WORKSPACE_DIR, XDG_CONFIG_HOME]
           command:
             - bash
             - /usr/local/lib/sbx-kits/node-setup/install.sh
