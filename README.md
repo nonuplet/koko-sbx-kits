@@ -7,8 +7,9 @@ Docker Sandboxes (`sbx`) の `Kit v3` と `sbxenv`をまとめたリポジトリ
 
 ## ディレクトリ構成
 
-- `envs`: `sbx env` で使える sbxenv ファイルをまとめたディレクトリ
+- `examples`: `sbx env` で使える sbxenv ファイル例をまとめたディレクトリ
 - `v3-mixins`: Kit v3 の Mixin 集
+  - `templates/v3-mixin`: Kit v3 Mixinのテンプレート
 
 ## 開発時
 
