@@ -1,0 +1,75 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: proto
+description: proto を入れ、ワークスペースの .prototools にあるツールチェインをインストールする
+
+# args.version の既定の latest はバージョンの形ではないので、provides に proto 本体のバージョンは使えない。
+# provides の proto のバージョンは、ここに書く kit 自体のバージョンになる
+version: "1.0.0"
+
+provides:
+  - "proto"
+
+args:
+  version:
+    default: "latest"
+    description: インストールする proto のバージョン (latest または x.y.z)
+    # 値はインストーラのコマンドラインにそのまま入るので、latest とバージョンの形だけを受け付ける
+    pattern: '^(latest|[0-9]+\.[0-9]+\.[0-9]+)$'
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: proto とツールチェインのインストール中だけ、proto とプラグインの取得元への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          # xz-utils の apt-get 用
+          - deb.debian.org
+          - dhi.io
+          # インストーラ (proto.sh) の取得元
+          - moonrepo.dev
+          # proto 本体のリリースと、プラグインの取得元
+          - github.com
+          - release-assets.githubusercontent.com
+          - ghcr.io
+          - pkg-containers.githubusercontent.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: proto を入れ、.prototools のツールチェインをインストールする
+    config:
+      install:
+        - description: proto のインストーラが使う xz-utils を入れる
+          user: "0"
+          command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 xz-utils
+        # 公式の手順のとおり、プロセス置換でインストーラを実行する。
+        # 文字列の command は sh -c で動き、プロセス置換が使えないので、bash で実行する。
+        # - で始まる引数はそのまま proto setup に渡される。
+        # プロファイル (--no-profile) と PATH (--no-modify-path) は触らせず、PATH は sandbox-persistent.sh で通す。
+        # プロセス置換では curl の失敗が終了コードに出ず、空のスクリプトが成功してしまうので、最後に proto があるか確かめる
+        - description: proto (${{ kit.args.version }}) を入れる
+          user: "1000"
+          command:
+            - bash
+            - -c
+            - |
+              bash <(curl -fsSL https://moonrepo.dev/install/proto.sh) ${{ kit.args.version }} --yes --no-profile --no-modify-path
+              "$HOME/.proto/bin/proto" --version
+        # sandbox-persistent.sh は agent 所有なので、root でなくても追記できる
+        - description: proto を PATH に追加する
+          user: "1000"
+          command: printf '%s\n' 'export PATH="$HOME/.proto/shims:$HOME/.proto/bin:$PATH"' >> /etc/sandbox-persistent.sh
+        # hook は sandbox-persistent.sh を読まず PATH が通っていないので、proto は絶対パスで呼ぶ。
+        # proto install はツールを取得して展開するだけで、入れたツールを実行しないので shims は要らない。
+        # .prototools はワークスペース直下のものだけを見る (proto install はカレントから上へ探すため)
+        - description: .prototools のツールチェインをインストールする
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command: |
+            if [ -z "$WORKSPACE_DIR" ] || [ ! -f "$WORKSPACE_DIR/.prototools" ]; then
+              echo ".prototools が無いので、ツールチェインのインストールを飛ばす"
+              exit 0
+            fi
+            cd "$WORKSPACE_DIR" && "$HOME/.proto/bin/proto" install

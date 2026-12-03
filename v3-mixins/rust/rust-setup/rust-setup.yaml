@@ -1,0 +1,44 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: rust-setup
+description: プロジェクトのツールチェインのファイルに従って Rust を入れ、Cargo.toml の依存 crate を取得する
+
+# rustup を使うので、rustup を入れる kit を必須にする
+requires:
+  - "rustup-install"
+
+args:
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: Cargo.toml のあるディレクトリ (ワークスペースからの相対パス)
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、Rust のツールチェインの配布元 (static.rust-lang.org) と crates.io への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          # rustup のツールチェインの配布元 (既定の RUSTUP_DIST_SERVER)
+          - static.rust-lang.org
+          # crates.io の sparse index (cargo の既定)
+          - index.crates.io
+          # crate 本体の取得元 (index の config.json の dl)
+          - static.crates.io
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Rust のツールチェインを入れ、依存 crate を取得する
+    config:
+      install:
+        # スクリプトは rust-setup.dockerfile で入れ、args は argv で渡す
+        - description: Rust のツールチェインを入れ、依存 crate を取得する
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/rust-setup/install.sh
+            - "--dir=${{ kit.args.dir }}"

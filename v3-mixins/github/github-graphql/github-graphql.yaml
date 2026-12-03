@@ -1,0 +1,19 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: github-graphql
+description: GitHub の GraphQL API を許可し、gh pr create などを使えるようにする
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: GitHub の GraphQL API (api.github.com/graphql) への POST を許可する
+    config:
+      runtime:
+        allow:
+          # gh の pr / issue の作成・編集・表示は GraphQL を使う。
+          # GraphQL はエンドポイントが 1 つで、パスではリポジトリも操作も絞れない。
+          # 届く範囲はトークンの権限だけで決まるので、Fine-grained PAT で絞る前提にしている
+          - hosts: [api.github.com]
+            methods: [POST]
+            paths: [/graphql]

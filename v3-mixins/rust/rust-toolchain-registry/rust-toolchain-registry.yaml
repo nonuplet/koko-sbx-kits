@@ -1,0 +1,18 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: rust-toolchain-registry
+description: sandbox の中から、Rust のツールチェインの配布元 (static.rust-lang.org) への接続を許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: Rust のツールチェインの配布元 (static.rust-lang.org) の読み取りを許可する
+    config:
+      # runtime だけ開く。sandbox の作成中の取得は rustup-install / rust-setup が自分で開いている
+      runtime:
+        allow:
+          # rustup のツールチェインの配布元 (既定の RUSTUP_DIST_SERVER)。
+          # 取得だけなので GET / HEAD に絞る
+          - hosts: [static.rust-lang.org]
+            methods: [GET, HEAD]

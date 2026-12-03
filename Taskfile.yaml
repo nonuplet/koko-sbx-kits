@@ -10,3 +10,34 @@ tasks:
     desc: dprint の整形漏れチェック
     cmds:
       - dprint check
+
+  refs:sync:
+    desc: 参照用ドキュメント（kit spec / sbx docs）を .refs/ に最新化
+    cmds:
+      - task: refs:clone
+        vars: {
+          REPO: docker/sandbox-kit-spec,
+          DIR: sandbox-kit-spec,
+          PATHS: "/README.md /docs/",
+        }
+      - task: refs:clone
+        vars: {
+          REPO: docker/docs,
+          DIR: docker-docs,
+          PATHS: "/content/manuals/ai/sandboxes/",
+        }
+
+  # .refs/ は git 管理外。PATHS に一致するファイルだけを shallow + sparse clone し、ピン留めせず常に HEAD に追従する
+  # PATHS は gitignore 形式のパターン。cone モードだとルートや中間ディレクトリ直下のファイルも入るため --no-cone を使う
+  # --no-checkout で clone し、絞り込みを設定してからチェックアウトするので、PATHS 外のファイルは一度も取得・展開されない
+  refs:clone:
+    internal: true
+    cmds:
+      - |
+        d=.refs/{{.DIR}}
+        if [ ! -d "$d/.git" ]; then
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/{{.REPO}}.git "$d"
+        fi
+        git -C "$d" sparse-checkout set --no-cone {{.PATHS}}
+        git -C "$d" fetch --depth 1 origin HEAD
+        git -C "$d" reset --hard FETCH_HEAD

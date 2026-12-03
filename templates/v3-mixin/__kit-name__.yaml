@@ -1,0 +1,35 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: <name>
+description: <この mixin で何ができるか (README の冒頭の 1 文と同じ)>
+
+# # provides は、他の kit から requires / integrates されるときだけ書く (version: も provides があるときだけ要る)。
+# # 同じ名前を provides する kit が 2 つあるとエラーになるので、同じ kit を引数違いで複数入れるものには書かない。
+# # provides にはバージョンが必須 (ローカルの kit でも build で弾かれる)。
+# # version: に kit 自体のバージョンを書くと、provides の各項目のバージョンになる。
+# # 入れるツールのバージョンを固定している場合は、項目に "<name>@<version>" と書くとそちらが優先される。
+# # バージョンは数字で始まるドット区切り (v や latest は不可)
+# version: "1.0.0"
+# provides:
+#   - "<name>"
+# # requires / integrates のどちらも、provides する kit が自分より先に実行される。
+# # 相手を自分より後に実行させる書き方は無いので、そうしたいときは相手の kit 側に integrates を書く
+# # 必須の依存。provides する kit が無いとエラーになる
+# requires:
+#   - "<name>"
+# # 任意の依存。provides する kit が無くてもエラーにならない
+# integrates:
+#   - "<name>"
+
+# args:
+#   <argName>:
+#     description: <...>
+#     required: true
+
+# capabilities:
+#   - type: com.docker.sandbox/<type>@<n>
+#     description: <ユーザに見せる説明>
+#     # <なぜこう設定したか>
+#     config: {}

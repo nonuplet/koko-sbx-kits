@@ -1,0 +1,73 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: node-modules-volume
+description: ワークスペースの node_modules を、ホストと共有しない volume に置く
+
+# node-setup が integrates: ["node-modules-volume"] で、この kit の後に動くようにするため。
+# 同じ名前を provides する kit が 2 つあるとエラーになるので、この kit は dir を変えて複数入れられない
+version: "1.0.0"
+provides:
+  - "node-modules-volume"
+
+# pnpm の store を pnpm config set で設定するので、pnpm を入れる kit の後に動かす。
+# どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "proto"
+  - "mise"
+  - "node-install"
+  - "proto-node"
+
+args:
+  projectDir:
+    required: true
+    # volume の path は kit の解決時に決まり、その時点ではワークスペースの環境変数 (WORKSPACE_DIR) がまだ無いので、
+    # sbxenv.yaml から env.projectDir を渡してもらう (direct モードでは sandbox の中でも同じパスになる)。
+    # hook には argv で渡すのでシェルの特殊文字は問題にならないが、
+    # volume の path で空白などを含むパスを扱えるか確かめていないので、使える文字を絞ったままにする
+    pattern: "^/[A-Za-z0-9._/-]*$"
+    description: ワークスペースの絶対パス (sbxenv.yaml から env.projectDir を渡す)
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。
+    # 使える文字は projectDir と同じ理由で絞る
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: node_modules を置くディレクトリ (package.json のあるディレクトリ。projectDir からの相対パス)
+  size:
+    default: "4g"
+    # 単位の無い値はバイト数になり、4g のつもりの 4 で 4 バイトの volume ができてしまうので、単位を必須にする
+    pattern: "^[1-9][0-9]*[kKmMgGtT][iI]?[bB]?$"
+    description: volume のサイズ (512m、4g など。単位は必須)。作成後は変更できない
+
+capabilities:
+  - type: com.docker.sandbox/volume@1
+    description: node_modules を volume に置く
+    config:
+      # dir が既定値のときは /. を含むが、path はクリーンしてから扱われる
+      path: "${{ kit.args.projectDir }}/${{ kit.args.dir }}/node_modules"
+      # 省略すると sbx では 512m になり、node_modules には足りないことが多い
+      size: "${{ kit.args.size }}"
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: node_modules の volume を空にし、pnpm の store を volume に置く
+    config:
+      # スクリプトは node-modules-volume.dockerfile で入れ、args は argv で渡す。
+      # install hook は sandbox の作成時にだけ動く (起動のたびには動かない)
+      install:
+        - description: node_modules の volume を空にして agent の所有にする
+          user: "0"
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-volume/clean.sh
+            - "--project-dir=${{ kit.args.projectDir }}"
+            - "--dir=${{ kit.args.dir }}"
+        # pnpm は XDG_CONFIG_HOME があるとその下のグローバル設定を使うので、hook にも見せる
+        - description: pnpm の store を node_modules と同じ volume に置く
+          user: "1000"
+          env: [XDG_CONFIG_HOME]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-modules-volume/pnpm-store.sh
+            - "--project-dir=${{ kit.args.projectDir }}"
+            - "--dir=${{ kit.args.dir }}"

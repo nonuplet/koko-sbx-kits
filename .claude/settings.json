@@ -19,6 +19,7 @@
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
+      "Edit(.refs/**)",
       "Edit(.zed/**)",
       "Edit(.editorconfig)",
       "Edit(dprint.json)",

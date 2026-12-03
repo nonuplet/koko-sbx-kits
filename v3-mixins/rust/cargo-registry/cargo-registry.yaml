@@ -1,0 +1,26 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: cargo-registry
+description: sandbox の中から、crates.io の index・crate 本体・検索 API への読み取りの接続を許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: crates.io の index・crate 本体・検索 API の読み取りを許可する
+    config:
+      # runtime だけ開く。sandbox の作成中の取得は rust-setup が自分で開いている
+      runtime:
+        allow:
+          # どれも読み取りだけなので GET / HEAD に絞る
+          # crates.io の sparse index (cargo の既定)
+          - hosts: [index.crates.io]
+            methods: [GET, HEAD]
+          # crate 本体の取得元 (index の config.json の dl)
+          - hosts: [static.crates.io]
+            methods: [GET, HEAD]
+          # cargo search が使う検索 API。
+          # crates.io の API はここだけ開けるので、publish / yank / owner の操作や、それ以外の API の読み取りはできない
+          - hosts: [crates.io]
+            methods: [GET, HEAD]
+            paths: [/api/v1/crates]

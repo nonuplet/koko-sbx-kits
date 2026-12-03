@@ -1,0 +1,50 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: github-repo-readonly
+description: 指定した GitHub リポジトリの読み取り (git clone / fetch と REST API の読み取り) だけを許可する
+
+args:
+  repo:
+    required: true
+    description: 読み取りを許可するリポジトリ (<owner>/<name>)
+    # 値は network-policy の paths にそのまま入るので、* や / の追加でパスを広げられないようにする
+    # owner は英数字とハイフンだけ、リポジトリ名は加えて _ と . が使える (GitHub の命名規則)。
+    # リポジトリ名が . や .. だとパスの正規化で owner 全体や / に広がるので、ドット以外を 1 文字は含ませる
+    # (.github のようなドットで始まる名前は通す。pattern は RE2 で先読みが使えないので、この形にしている)
+    pattern: "^[A-Za-z0-9-]+/[A-Za-z0-9_.-]*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: GitHub の ${{ kit.args.repo }} の読み取りを許可する
+    config:
+      runtime:
+        allow:
+          # git の info/refs と、リポジトリの Web ページ (ファイルの閲覧など)。
+          # GET / HEAD だけなので、ページを開けても書き込みはできない。
+          # clone の URL は .git 付き・無しのどちらでも通るので両方書く
+          - hosts: [github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /${{ kit.args.repo }}
+              - /${{ kit.args.repo }}/**
+              - /${{ kit.args.repo }}.git/**
+          # git の smart HTTP は fetch でも POST を使う。
+          # push の git-receive-pack は許可しないので、push は 403 で失敗する
+          - hosts: [github.com]
+            methods: [POST]
+            paths:
+              - /${{ kit.args.repo }}/git-upload-pack
+              - /${{ kit.args.repo }}.git/git-upload-pack
+          # raw ファイルの取得元
+          - hosts: [raw.githubusercontent.com]
+            methods: [GET, HEAD]
+            paths:
+              - /${{ kit.args.repo }}/**
+          # gh コマンドの REST の読み取り (gh repo view --json / gh api など)
+          - hosts: [api.github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /repos/${{ kit.args.repo }}
+              - /repos/${{ kit.args.repo }}/**
