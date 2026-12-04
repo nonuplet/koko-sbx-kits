@@ -34,5 +34,6 @@ kits:
 - 許可しているのは GitHub のリリースから取るツール (aqua / github バックエンドなど) の取得元だけ。それ以外から取るツールは、install の network policy でその取得元を許可する kit を kits に入れる (node なら `node/node-dist`)。許可されていないと `mise install` が失敗し、sandbox の作成も失敗する
 - runtime では mise 関連の接続を許可していない。sandbox の中で設定を変えて `mise install` するときは、取得元を別途許可する
 - `mise install` は sandbox の作成時にだけ動く。設定を変えても、既存の sandbox には反映されない
+- 信頼されるのは主ワークスペースだけで、sbxenv の `additionalWorkspaces` は含まれない。additionalWorkspaces 内の mise.toml を使うときは、sandbox の中で `mise trust` する
 - ワークスペースの設定ファイルは無条件に信頼される。`[env]` や hooks、tasks も確認なしで動くので、信頼できないリポジトリでは使わない
 - `mise activate` ではなく shims で動かすので、mise.toml の `[env]` はシェルには入らず、shims 経由で動くツールにだけ効く
