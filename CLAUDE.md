@@ -43,9 +43,9 @@ sbx はまだ v1.0 になっておらず、更新が早く、破壊的変更も�
 
 - ファイル編集後は PostToolUse hook で `dprint fmt` が、`.sh` ならさらに `shellcheck` が自動実行される。問題があれば hook 経由で表示されるので、その場で直す。
 - 作業終了時に `task check` を実行する。Bash ツールで書き換えたファイルは hook が走らないので、ここで拾う。
-- `sbx validate <filename>` で kit を検証する。
+- `sbx kit validate <kitのディレクトリ>` で kit を検証する。
   - sbx の環境下など `sbx` コマンドが無い場合は、作業終了時の案内でコマンドを提示してユーザに依頼する。
-- 作業後チェック時の `task check` や `sbx validate <filename>` は、上記の形のまま単体のコマンドで実行する（パイプ・リダイレクトや他のコマンドとの連結をしない）。そうしないと Claude Code の `/sandbox` モードでは `sandbox.excludedCommands` に一致せず、sandbox内で実行されてエラーになる。
+- 作業後チェック時の `task check` や `sbx kit validate <kitのディレクトリ>` は、上記の形のまま単体のコマンドで実行する（パイプ・リダイレクトや他のコマンドとの連結をしない）。そうしないと Claude Code の `/sandbox` モードでは `sandbox.excludedCommands` に一致せず、sandbox内で実行されてエラーになる。
 
 ## ドキュメントに関するルール
 
