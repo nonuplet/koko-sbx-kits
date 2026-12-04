@@ -1,6 +1,14 @@
 version: "3"
 
 tasks:
+  setup:
+    desc: 開発環境のセットアップ (ホストでのみ実行可)
+    # ネットワーク通信を含むため、閉じたsandbox環境だと動かない
+    cmds:
+      - mise install
+      - dprint install
+      - task: refs:sync
+
   fmt:
     desc: dprint によるコード整形
     # dprint は incremental 機能があるので、sourcesはつける必要がない
