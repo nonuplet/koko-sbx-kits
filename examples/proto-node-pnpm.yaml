@@ -21,7 +21,7 @@ kits:
 
   # (optional) これを入れるとsandbox内で自由に pnpm add できるようになる
   # サプライチェーン攻撃等の危険があるため注意!
-  - ../v3-mixins/node/node-registry
+  - ../v3-mixins/node/npm-registry
 
 # ホストの環境と相談して決めてください
 sandboxOptions:
