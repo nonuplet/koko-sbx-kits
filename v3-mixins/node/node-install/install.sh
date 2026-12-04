@@ -65,10 +65,10 @@ normalize_spec() {
 	s="${s#v}"
 	case "$s" in
 	lts | lts/\*) echo lts ;;
-	lts/*) echo "$s" ;;
 	latest | node | current | stable) echo latest ;;
 	*)
-		if [[ "$s" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+		# lts/<codename> と数字だけを受け付ける。nvm の lts/-1 などは、nodejs.org に無いと誤解させないよう、ここで弾く
+		if [[ "$s" =~ ^lts/[a-z]+$ ]] || [[ "$s" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
 			echo "$s"
 		else
 			echo "対応していないバージョンの指定: $1" >&2
@@ -84,8 +84,9 @@ if [ "$spec" = auto ]; then
 	if [ -n "$workspace" ]; then
 		file=$(find_version_file)
 		if [ -n "$file" ]; then
-			# 最初の空でない行を、コメントと前後の空白を除いて読む
-			value=$(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$file" | sed -n 1p)
+			# 最初の空でない行を、コメントと前後の空白を除いて読む。
+			# Windows のエディタで保存すると先頭に BOM が付くことがあるので、それも除く
+			value=$(sed -e '1s/^\xEF\xBB\xBF//' -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$file" | sed -n 1p)
 			if [ -z "$value" ]; then
 				echo "$file にバージョンが書かれていない" >&2
 				exit 1
@@ -165,18 +166,31 @@ fi
 # 入れるのは、引数か package.json の packageManager で明示されたものだけ。
 # lockfile から推測すると、バージョンが分からず最新版を入れることになり、
 # lockfile の形式が合わずに (pnpm の v6 と v9 など) 後の node-setup の --frozen-lockfile が失敗しうるため
+has_package_json=false
+json_spec=
+if [ -n "$workspace" ] && [ -f "$workspace/$dir/package.json" ]; then
+	has_package_json=true
+	# "pnpm@9.0.0+sha512.xxx" の形。+ 以降のハッシュは npm install では使わないので落とす
+	json_spec=$(cd "$workspace/$dir" && node -p "String(require('./package.json').packageManager || '')")
+	json_spec="${json_spec%%+*}"
+fi
+
 if [ "$package_manager" != auto ]; then
 	from="package-manager 引数"
 	pm_spec="$package_manager"
+	# 引数にバージョンが無く、package.json が同じパッケージマネージャを指定していれば、そのバージョンに合わせる
+	if [[ "$pm_spec" != *@* ]] && [[ "$json_spec" == "$pm_spec"@* ]]; then
+		from="package.json の packageManager"
+		pm_spec="$json_spec"
+		echo "package-manager 引数にバージョンが無いので、package.json の packageManager ($pm_spec) に合わせる"
+	fi
 else
 	from="package.json の packageManager"
-	if [ -z "$workspace" ] || [ ! -f "$workspace/$dir/package.json" ]; then
+	if [ "$has_package_json" = false ]; then
 		echo "package.json が無いので、パッケージマネージャのインストールを飛ばす"
 		exit 0
 	fi
-	# "pnpm@9.0.0+sha512.xxx" の形。+ 以降のハッシュは npm install では使わないので落とす
-	pm_spec=$(cd "$workspace/$dir" && node -p "String(require('./package.json').packageManager || '')")
-	pm_spec="${pm_spec%%+*}"
+	pm_spec="$json_spec"
 	if [ -z "$pm_spec" ]; then
 		echo "package.json に packageManager が無いので、パッケージマネージャのインストールを飛ばす"
 		for lock in pnpm-lock.yaml yarn.lock bun.lock bun.lockb; do
@@ -201,11 +215,25 @@ if [ -n "$pm_version" ] && ! [[ "$pm_version" =~ ^[0-9]+(\.[0-9]+){0,2}(-[0-9A-Z
 	exit 1
 fi
 
+# バージョンの無い npm は、Node.js に同梱のものを使う。
+# npm install -g npm で最新を入れると、古い Node.js では動かない npm に置き換わることがあるため
+if [ "$pm" = npm ] && [ -z "$pm_version" ]; then
+	echo "npm は Node.js に同梱のものを使う"
+	npm --version
+	exit 0
+fi
+
 case "$pm" in
 npm | pnpm | bun) pkg="$pm" ;;
 yarn)
+	# yarn 1 と 2 以降は lockfile の形式も node_modules の作り方も違うので、バージョンが無いときはどちらも選ばずに止める
+	# (npm の yarn パッケージの最新は yarn 1 だが、yarn 2 以降のつもりで書かれることもあるため)
+	if [ -z "$pm_version" ]; then
+		echo "$from の yarn にバージョンが無い。yarn 1 と 2 以降のどちらを入れるか決められないので、yarn@1 や yarn@4 のように指定する" >&2
+		exit 1
+	fi
 	# npm の yarn パッケージは yarn 1 (classic) だけ。2 以降 (berry) は、単体で動く @yarnpkg/cli-dist を入れる
-	if [ -z "$pm_version" ] || [ "${pm_version%%.*}" = 1 ]; then
+	if [ "${pm_version%%.*}" = 1 ]; then
 		pkg=yarn
 	else
 		pkg=@yarnpkg/cli-dist
