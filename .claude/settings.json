@@ -27,7 +27,8 @@
       "Edit(.zed/**)",
       "Edit(.editorconfig)",
       "Edit(dprint.json)",
-      "Edit(LICENSE)"
+      "Edit(LICENSE)",
+      "Edit(sbxenv.yaml)"
     ]
   },
   "hooks": {
@@ -57,7 +58,7 @@
     "excludedCommands": [
       "task fmt",
       "task check",
-      "sbx validate *"
+      "sbx kit validate *"
     ]
   }
 }
