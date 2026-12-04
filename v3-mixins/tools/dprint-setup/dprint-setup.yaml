@@ -1,0 +1,36 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: dprint-setup
+description: ワークスペースの dprint の設定にあるプラグインを sandbox の作成時にインストールし、外へ接続せずに dprint を使えるようにする
+
+# dprint を入れる kit の後に動かす。どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "mise"
+  - "proto"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: プラグインのインストール中だけ、dprint のプラグインの取得元 (npm のレジストリ、plugins.dprint.dev) への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では DPRINT_AUTO_INSTALL=0 にして取りに行かせない
+      install:
+        allow:
+          # npm: で指定したプラグインの、バージョンの解決とアーカイブ
+          - registry.npmjs.org
+          # URL (https://plugins.dprint.dev/...) で指定したプラグイン
+          - plugins.dprint.dev
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: dprint のプラグインをインストールする
+    config:
+      install:
+        # スクリプトは dprint-setup.dockerfile で入れる。
+        # sandbox-persistent.sh は bash 向けに書かれていることがあるので、bash で実行する
+        - description: dprint のプラグインをインストールする
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/dprint-setup/install.sh
