@@ -17,6 +17,9 @@ kits:
   - ./v3-mixins/mise/mise
   - ./v3-mixins/tools/dprint-setup
 
+  # sbxのドキュメント (refs:sync 用)
+  - ./.sbx/sbx-docs-clone
+
 sandboxOptions:
   cpus: 4
   memory: 6g
