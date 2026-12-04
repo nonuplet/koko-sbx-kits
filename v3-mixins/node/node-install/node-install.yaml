@@ -1,0 +1,64 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: node-install
+description: nodejs.org から Node.js を入れ、引数か package.json の packageManager で指定されたパッケージマネージャを入れる
+
+# node-setup / node-modules-volume / node-modules-bind が integrates: ["node-install"] で、この kit の後に動くようにするため。
+# args.version の既定の auto はバージョンの形ではないので、provides のバージョンは kit 自体のバージョンになる
+version: "1.0.0"
+provides:
+  - "node-install"
+# node-dist が入れる libatomic1 が無いと、nodejs.org の Linux 版の node は動かない。
+# nodejs.org への接続も、node-dist の install の network policy で許可される
+requires:
+  - "node-dist"
+
+args:
+  version:
+    default: "auto"
+    # 値はスクリプトの中でバージョンの解決に使うので、決まった形だけを受け付ける
+    pattern: '^(auto|lts|latest|[0-9]+(\.[0-9]+){0,2})$'
+    description: 入れる Node.js のバージョン。auto は .node-version、.nvmrc の順に読み、どちらも無ければ最新の LTS。lts / latest / 22 / 22.11 / 22.11.0 も指定できる
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。
+    # 使える文字は node-setup の dir と揃える
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: package.json のあるディレクトリ (ワークスペースからの相対パス)。.node-version / .nvmrc はここからワークスペースのルートまでさかのぼって探す
+  packageManager:
+    default: "auto"
+    # 値は npm install の引数に入るので、対応しているパッケージマネージャとバージョンの形だけを受け付ける。
+    # lockfile からは推測しない (バージョンが分からず、lockfile の形式と合わないことがあるため)
+    pattern: '^(auto|none|(npm|pnpm|yarn|bun)(@[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.-]+)?)?)$'
+    description: 入れるパッケージマネージャ。auto は package.json の packageManager に従う。pnpm@9.15.0 / pnpm@9 / pnpm のように指定すると package.json より優先する。none は入れない
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: パッケージマネージャのインストール中だけ、npm のレジストリへの接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない。
+      # nodejs.org は requires の node-dist が install で許可している
+      # (install の許可は composition の install hook 全体で開く)
+      install:
+        allow:
+          # pnpm / yarn / bun を npm install -g で入れる。
+          # bun は本体を optionalDependencies の @oven/bun-* から取るので、これもレジストリから来る
+          - registry.npmjs.org
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Node.js とパッケージマネージャを入れる
+    config:
+      install:
+        # スクリプトは node-install.dockerfile で入れ、args は argv で渡す。
+        # agent の所有のディレクトリに入れるので、agent ユーザで動かす
+        - description: Node.js とパッケージマネージャを入れる
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/node-install/install.sh
+            - "--version=${{ kit.args.version }}"
+            - "--dir=${{ kit.args.dir }}"
+            - "--package-manager=${{ kit.args.packageManager }}"
