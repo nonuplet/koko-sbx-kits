@@ -1,0 +1,26 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: npm-registry
+description: sandbox の中から、npm のレジストリへの、パッケージの取得・検索・脆弱性の監査の接続を許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: npm のレジストリから、パッケージの取得・検索・脆弱性の監査を許可する
+    config:
+      # runtime だけ開く。sandbox の作成中の取得は node-setup が自分で開いている
+      runtime:
+        allow:
+          # パッケージのメタデータ・tarball・検索 API (/-/v1/search) はどれも GET なので、GET / HEAD に絞る。
+          # PUT / DELETE を通さないので、publish / unpublish / dist-tag の変更などはできない。
+          # registry.yarnpkg.com は yarn の既定のレジストリ
+          - hosts: [registry.npmjs.org, registry.yarnpkg.com]
+            methods: [GET, HEAD]
+          # 脆弱性の監査の API は、読み取りだが POST で問い合わせる。
+          # npm install も既定で監査を呼ぶので、塞ぐと install のたびに監査の失敗が出る。
+          # 旧 API の /-/npm/v1/security/audits と audits/quick は廃止済み (410) なので、advisories/bulk だけ開ける
+          - hosts: [registry.npmjs.org, registry.yarnpkg.com]
+            methods: [POST]
+            paths:
+              - /-/npm/v1/security/advisories/bulk
