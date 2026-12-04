@@ -46,9 +46,17 @@ if [ ! -f package.json ]; then
 	exit 0
 fi
 if ! command -v node >/dev/null; then
-	echo "node が見つからない。proto などで node を入れる kit を、この kit と一緒に kits に入れる" >&2
+	echo "node が見つからない。node/node-install や proto, mise などで入れる" >&2
 	exit 1
 fi
+
+# パッケージマネージャが無ければ、入れ方を案内して止める
+require_pm() {
+	if ! command -v "$1" >/dev/null; then
+		echo "$1 が見つからない。node/node-install や proto, mise などで入れる" >&2
+		exit 1
+	fi
+}
 
 if [ "$pm" = auto ]; then
 	# "pnpm@9.0.0+sha512..." の形なので、@ より前を取る
@@ -79,10 +87,7 @@ pnpm)
 	;;
 yarn)
 	set -- install
-	if ! command -v yarn >/dev/null; then
-		echo "yarn が見つからない。.prototools などで yarn も入れる" >&2
-		exit 1
-	fi
+	require_pm yarn
 	# yarn 1 (classic) と 2 以降 (berry) でオプションが違う
 	case "$(yarn --version)" in
 	1.*)
@@ -106,10 +111,7 @@ bun)
 	;;
 esac
 
-if ! command -v "$pm" >/dev/null; then
-	echo "$pm が見つからない。.prototools などで $pm も入れる" >&2
-	exit 1
-fi
+require_pm "$pm"
 
 echo "$pm $*"
 "$pm" "$@"
