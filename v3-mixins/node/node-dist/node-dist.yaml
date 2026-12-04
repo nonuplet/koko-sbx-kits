@@ -1,0 +1,35 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: node-dist
+description: proto や mise が nodejs.org から Node.js を入れて動かせるようにする
+
+# proto / mise は integrates: ["node-dist"] で、この kit の後に動く。
+# mise は node を入れた直後に node -v を実行するので、ツールチェインのインストールより先に libatomic1 を入れておく必要がある。
+# node-setup などの node を実行する kit も、integrates でこの kit の後に動く
+version: "1.0.0"
+provides:
+  - "node-dist"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、Node.js 本体の配布元 (nodejs.org) と apt のミラーへの接続を許可する
+    config:
+      # install の許可は composition の install hook 全体で開くので、node を入れる proto / mise の hook からも使える。
+      # バージョン一覧 (index.json)、アーカイブ、SHASUMS256.txt とその署名のどれも nodejs.org にある
+      install:
+        allow:
+          - nodejs.org
+          # libatomic1 の apt-get 用
+          - deb.debian.org
+          - dhi.io
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Node.js のバイナリの実行に必要なライブラリを入れる
+    config:
+      install:
+        # nodejs.org の Linux 版の node は libatomic.so.1 にリンクしているが、sbx/shell には入っていない
+        - description: node の実行に必要な libatomic1 を入れる
+          user: "0"
+          command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 libatomic1

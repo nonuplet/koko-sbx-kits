@@ -11,6 +11,9 @@ version: "1.0.0"
 
 provides:
   - "proto"
+# node-dist が入れる libatomic1 の後に、.prototools の node を入れるため (任意)
+integrates:
+  - "node-dist"
 
 args:
   version:

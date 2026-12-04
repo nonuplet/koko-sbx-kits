@@ -11,7 +11,7 @@ integrates:
   - "proto"
   - "mise"
   - "node-install"
-  - "proto-node"
+  - "node-dist"
   - "node-modules-volume"
   - "node-modules-bind"
 

@@ -32,7 +32,8 @@ kits:
 
 - `proto`: `proto/proto`
 - `node-install`: `node/node-install`
-- `proto-node`: `proto/proto-node`
+- `mise`: `mise/mise`
+- `node-dist`: `node/node-dist`
 
 ## 注意点
 

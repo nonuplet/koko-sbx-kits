@@ -17,7 +17,7 @@ integrates:
   - "proto"
   - "mise"
   - "node-install"
-  - "proto-node"
+  - "node-dist"
 
 args:
   projectDir:

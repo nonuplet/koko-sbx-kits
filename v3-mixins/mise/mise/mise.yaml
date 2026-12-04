@@ -1,0 +1,57 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: mise
+description: mise を入れ、ワークスペースの mise の設定 (mise.toml など) にあるツールチェインをインストールする
+
+# args.version の既定の latest はバージョンの形ではないので、provides に mise 本体のバージョンは使えない。
+# provides の mise のバージョンは、ここに書く kit 自体のバージョンになる
+version: "1.0.0"
+
+provides:
+  - "mise"
+# mise は node を入れた直後に node -v を実行するので、node-dist が libatomic1 を入れた後に動かす (任意)
+integrates:
+  - "node-dist"
+
+args:
+  version:
+    default: "latest"
+    description: インストールする mise のバージョン (latest または x.y.z。例 2026.12.2)
+    # 値はインストーラの環境変数にそのまま入るので、latest とバージョンの形だけを受け付ける
+    pattern: '^(latest|[0-9]+\.[0-9]+\.[0-9]+)$'
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: mise とツールチェインのインストール中だけ、mise の配布元と GitHub のリリースへの接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          # インストーラ (mise.run) と、mise 本体のリリース一覧・アーカイブのミラー
+          - mise.run
+          - mise.jdx.dev
+          # ツールのバージョン一覧と、GitHub のリリース情報・attestation のキャッシュ (use_versions_host)
+          - mise-versions.jdx.dev
+          # mise 本体のアーカイブのフォールバックと SHASUMS256.txt、aqua / github バックエンドのツールの取得元
+          - github.com
+          - release-assets.githubusercontent.com
+          # mise-versions.jdx.dev が答えられないときのフォールバック
+          - api.github.com
+          # aqua の GitHub artifact attestations / cosign の検証で、sigstore の信頼ルート (TUF) を取得する。
+          # 無いと attestation を宣言しているツール (dprint など) のインストールが失敗する
+          - tuf-repo-cdn.sigstore.dev
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: mise を入れ、ワークスペースの mise の設定にあるツールチェインをインストールする
+    config:
+      install:
+        # スクリプトは mise.dockerfile で入れる
+        - description: mise を入れ、ツールチェインをインストールする
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/mise/install.sh
+            - "--version=${{ kit.args.version }}"
