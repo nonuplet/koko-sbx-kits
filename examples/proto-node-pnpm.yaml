@@ -8,8 +8,8 @@ kits:
   - docker.io/sbx/claude-mixin:2.1.333
 
   # proto のインストールと node インストール用のネットワークポリシー
+  - ../v3-mixins/node/node-dist
   - ../v3-mixins/proto/proto
-  - ../v3-mixins/proto/proto-node
 
   # node_modules を bind mount で被せて、ホスト側と一緒にならないようにする
   - source: ../v3-mixins/node/node-modules-bind
