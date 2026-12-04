@@ -41,6 +41,6 @@ kits:
 - パッケージマネージャは lockfile (`pnpm-lock.yaml`、`yarn.lock` など) からは判断しない。`packageManager` 引数と `package.json` の `packageManager` のどちらも無いと、lockfile があっても npm 以外は入らず、`node/node-setup` が pnpm などを見つけられずに失敗する。lockfile から推測するとバージョンが分からず最新版を入れることになり、lockfile の形式と合わなくなることがあるため
   - `node/node-setup` の `packageManager` 引数で pnpm などを指定するときは、この kit の `packageManager` 引数も指定する
 - `packageManager` が URL などバージョン以外の指定だと、sandbox の作成が失敗する。yarn 2 以降は `@yarnpkg/cli-dist` を入れる (corepack は使わない)。バージョンを付けない `yarn` は yarn 1 になる
-- runtime では `nodejs.org` もレジストリも許可していない。sandbox の中でパッケージを追加するときは、レジストリを別途許可する
+- runtime では `nodejs.org` もレジストリも許可していない。sandbox の中でパッケージを追加するときは、`node/npm-registry` も kits に入れる
 - インストールは sandbox の作成時にだけ動く。`.node-version` や `packageManager` を変えても、既存の sandbox には反映されない
 - ダウンロードした Node.js は `SHASUMS256.txt` の sha256 で検証する。`SHASUMS256.txt` の GPG 署名は検証しない
