@@ -36,12 +36,47 @@ kits:
 
 ## 注意点
 
+### 一緒に使う kit
+
 - `.prototools` や `mise.toml` で node を入れる `proto/proto` / `mise/mise` と一緒に使わない。どちらの node が使われるかが PATH の順で決まり、分かりにくくなる
-- `.node-version` / `.nvmrc` は `dir` からワークスペースのルートまでさかのぼって探す。`.nvmrc` の `lts/*`、`lts/<codename>`、`node` も使える
-- パッケージマネージャは lockfile (`pnpm-lock.yaml`、`yarn.lock` など) からは判断しない。`packageManager` 引数と `package.json` の `packageManager` のどちらも無いと、lockfile があっても npm 以外は入らず、`node/node-setup` が pnpm などを見つけられずに失敗する。lockfile から推測するとバージョンが分からず最新版を入れることになり、lockfile の形式と合わなくなることがあるため
-  - `node/node-setup` の `packageManager` 引数で pnpm などを指定するときは、この kit の `packageManager` 引数も指定する
-- `packageManager` が URL などバージョン以外の指定だと、sandbox の作成が失敗する。yarn 2 以降は `@yarnpkg/cli-dist` を入れる
-- `packageManager` 引数にバージョンを付けないときは、`package.json` の `packageManager` が同じパッケージマネージャならそのバージョンになる。そうでなければ最新版で、`npm` は Node.js に同梱のものになる。`yarn` はバージョンが決まらないと sandbox の作成が失敗するので、`yarn@1` や `yarn@4` のように指定する
+- `node/node-setup` の `packageManager` 引数で pnpm などを指定するときは、この kit の `packageManager` 引数も指定する
 - runtime では `nodejs.org` もレジストリも許可していない。sandbox の中でパッケージを追加するときは、`node/npm-registry` も kits に入れる
-- インストールは sandbox の作成時にだけ動く。`.node-version` や `packageManager` を変えても、既存の sandbox には反映されない
+
+### Node.js のバージョン
+
+- `.node-version` / `.nvmrc` は `dir` からワークスペースのルートまでさかのぼって探す。`.nvmrc` の `lts/*`、`lts/<codename>`、`node` も使える
 - ダウンロードした Node.js は `SHASUMS256.txt` の sha256 で検証する。`SHASUMS256.txt` の GPG 署名は検証しない
+
+### パッケージマネージャ
+
+入るものは、`packageManager` 引数の値で次のように決まる。
+
+1. `none`: 何も入れない
+2. バージョン付き (`pnpm@9` など): 引数のもの。`package.json` は見ない
+3. バージョンなし (`pnpm` など): 引数のパッケージマネージャを入れ、バージョンは次のように決まる
+   - `package.json` の `packageManager` が同じパッケージマネージャなら、そのバージョン
+   - そうでなければ、そのパッケージマネージャの最新版 (npm のレジストリの latest)。ただし `npm` は Node.js に同梱のものを使い、`yarn` は sandbox の作成が失敗する
+4. `auto` (既定): `package.json` の `packageManager` のもの。無ければ何も入れない
+
+例:
+
+| `packageManager` 引数 | `package.json` の `packageManager` | 入るもの                   |
+| --------------------- | ---------------------------------- | -------------------------- |
+| `none`                | `pnpm@9.15.0`                      | 何も入らない               |
+| `pnpm@9`              | `pnpm@8.15.0`                      | pnpm 9 系の最新版          |
+| `pnpm`                | `pnpm@9.15.0`                      | pnpm 9.15.0                |
+| `pnpm`                | 無い / `yarn@4.5.0`                | pnpm の最新版              |
+| `npm`                 | 無い                               | Node.js に同梱の npm       |
+| `yarn`                | 無い                               | (sandbox の作成が失敗する) |
+| `auto`                | `pnpm@9.15.0`                      | pnpm 9.15.0                |
+| `auto`                | 無い                               | 何も入らない               |
+
+- **lockfile (**`pnpm-lock.yaml`**、**`yarn.lock` **など) からは判断しない**。
+  - lockfile から推測するとバージョンが分からず最新版を入れることになり、lockfile の形式と合わなくなることがあるため
+  - lockfile しか無いと npm 以外は入らず、`node/node-setup` が pnpm などを見つけられずに失敗する
+- `yarn` は、1 と 2 以降で lockfile の形式などが違うので、バージョンが決まらないときは入れずに失敗する。`yarn@1` や `yarn@4` のように指定する。2 以降は `@yarnpkg/cli-dist` を入れる
+- URL などバージョン以外の指定だと、sandbox の作成が失敗する
+
+### インストールのタイミング
+
+- インストールは sandbox の作成時にだけ動く。`.node-version` や `packageManager` を変えても、既存の sandbox には反映されない
