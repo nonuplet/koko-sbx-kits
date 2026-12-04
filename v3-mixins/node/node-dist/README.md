@@ -17,9 +17,9 @@ kits:
 
 ## 依存
 
-- `node-dist` を provides する。`proto/proto`、`mise/mise`、`node/node-setup`、`node/node-modules-volume`、`node/node-modules-bind` は `integrates: ["node-dist"]` で、この kit の後に実行される
+- `node-dist` を provides する。`proto/proto`、`mise/mise`、`node/node-setup`、`node/node-modules-volume`、`node/node-modules-bind` は `integrates: ["node-dist"]`、`node/node-install` は `requires: ["node-dist"]` で、この kit の後に実行される
 
 ## 注意点
 
-- node は入れない。node のバージョンは proto や mise の設定 (`.prototools`、`mise.toml` など) に書き、`proto/proto` や `mise/mise` の install で入る
+- node は入れない。node は `node/node-install`、または proto や mise の設定 (`.prototools`、`mise.toml` など) に書いて `proto/proto` や `mise/mise` の install で入れる
 - runtime では `nodejs.org` を許可していない。sandbox の中で別のバージョンの node を入れるときは、`nodejs.org` を別途許可する
