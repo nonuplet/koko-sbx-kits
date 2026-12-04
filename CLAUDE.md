@@ -37,10 +37,15 @@ sbx はまだ v1.0 になっておらず、更新が早く、破壊的変更も�
 
 ## 実装に関するルール
 
-- ファイル編集後は PostToolUse hook で `dprint fmt` が自動実行される。
-  - 問題なくフォーマットされれば、`exit 0` が帰ってくるため、何も表示されない。エラーがあれば hook 経由で表示される。
-  - `dprint check` は実行しない。 `fmt` が通った時点で問題ないことは確認できており、追加で `check` しても追加で確認できることは何もない。
 - 新しい mixin を作るときは、`v3-mixins/README.md` の「新しい mixin を作るとき」に従い、`templates/v3-mixin/` から作る。
+
+### 作業後の確認
+
+- ファイル編集後は PostToolUse hook で `dprint fmt` が、`.sh` ならさらに `shellcheck` が自動実行される。問題があれば hook 経由で表示されるので、その場で直す。
+- 作業終了時に `task check` を実行する。Bash ツールで書き換えたファイルは hook が走らないので、ここで拾う。
+- `sbx validate <filename>` で kit を検証する。
+  - sbx の環境下など `sbx` コマンドが無い場合は、作業終了時の案内でコマンドを提示してユーザに依頼する。
+- 作業後チェック時の `task check` や `sbx validate <filename>` は、上記の形のまま単体のコマンドで実行する（パイプ・リダイレクトや他のコマンドとの連結をしない）。そうしないと Claude Code の `/sandbox` モードでは `sandbox.excludedCommands` に一致せず、sandbox内で実行されてエラーになる。
 
 ## ドキュメントに関するルール
 

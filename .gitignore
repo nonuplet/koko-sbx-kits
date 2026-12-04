@@ -80,3 +80,4 @@ result-*
 ### Project Settings
 tmp/
 .refs/
+.task/

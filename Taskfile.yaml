@@ -3,13 +3,32 @@ version: "3"
 tasks:
   fmt:
     desc: dprint によるコード整形
+    # dprint は incremental 機能があるので、sourcesはつける必要がない
     cmds:
       - dprint fmt
 
-  check:
+  dprint:check:
     desc: dprint の整形漏れチェック
     cmds:
       - dprint check
+
+  shellcheck:
+    desc: shellcheck によるシェルスクリプトの静的解析
+    # 前回成功時から対象ファイルが変わっていなければスキップする（チェックサムは .task/ に保存）
+    sources:
+      - "**/*.sh"
+      - "**/.shellcheckrc"
+      - exclude: ".refs/**"
+      - exclude: "tmp/**"
+    cmds:
+      # untracked（.gitignore 対象外）の新規ファイルも含める
+      - git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r shellcheck
+
+  check:
+    desc: 全チェックの実行
+    cmds:
+      - task: dprint:check
+      - task: shellcheck
 
   refs:sync:
     desc: 参照用ドキュメント（kit spec / sbx docs）を .refs/ に最新化
