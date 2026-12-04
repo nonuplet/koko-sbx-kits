@@ -1,0 +1,26 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: sbx-docs-clone
+description: task refs:sync で .refs/ に参照用ドキュメントを git clone できるようにする (このリポジトリ開発用)
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: docker/sandbox-kit-spec と docker/docs の git clone / fetch (読み取りのみ) を許可する
+    config:
+      runtime:
+        allow:
+          # git の smart HTTP は info/refs (GET) と git-upload-pack (POST) を使う。
+          # git-upload-pack は取得専用で、push 用の git-receive-pack は許可しない。
+          # --filter=blob:none の clone は、checkout 時にも git-upload-pack で blob を取りに行く
+          - hosts: [github.com]
+            methods: [GET]
+            paths:
+              - /docker/sandbox-kit-spec.git/info/refs
+              - /docker/docs.git/info/refs
+          - hosts: [github.com]
+            methods: [POST]
+            paths:
+              - /docker/sandbox-kit-spec.git/git-upload-pack
+              - /docker/docs.git/git-upload-pack
