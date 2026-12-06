@@ -9,7 +9,7 @@ capabilities:
   - type: com.docker.sandbox/network-policy@2
     description: Go のモジュールのプロキシとチェックサムのデータベースの読み取りを許可する
     config:
-      # runtime だけ開く。sandbox の作成中の取得は go-setup / go-tools が自分で開いている。
+      # runtime だけ開く。sandbox の作成中の取得は go-setup / gopls が自分で開いている。
       # どれも読み取りだけなので GET / HEAD に絞る
       runtime:
         allow:

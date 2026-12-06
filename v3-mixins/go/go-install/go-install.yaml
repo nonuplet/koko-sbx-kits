@@ -5,7 +5,7 @@ kind: mixin
 displayName: go-install
 description: go.dev から Go を入れ、cgo を使うときはビルドツール (build-essential) も入れる
 
-# go-setup / go-tools が integrates: ["go-install"] で、この kit の後に動くようにするため。
+# go-setup / gopls が integrates: ["go-install"] で、この kit の後に動くようにするため。
 # args.version の既定の auto はバージョンの形ではないので、provides のバージョンは kit 自体のバージョンになる
 version: "1.0.0"
 provides:

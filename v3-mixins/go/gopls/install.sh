@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# 指定された Go のツールを go install で入れ、入れた先を PATH に追加する。
-# go-tools.yaml の install hook から、agent ユーザで、kit の args を引数にして呼ばれる。
-#
-# 使い方: install.sh --packages=<pkg[@version]>[,<pkg[@version]>...]
-#   --packages: go install するパッケージ。@version が無ければ @latest
+# gopls の最新版を go install で入れ、入れた先を PATH に追加する。
+# gopls.yaml の install hook から、agent ユーザで呼ばれる。
 # ワークスペースは環境変数 WORKSPACE_DIR で受け取る
 
 # hook は sandbox-persistent.sh を読まず、Go を入れた kit が通した PATH が見えないので、最初に読み込む。
@@ -14,28 +11,12 @@ if [ -f /etc/sandbox-persistent.sh ]; then
 fi
 set -eu
 
-packages=
-for arg in "$@"; do
-	case "$arg" in
-	--packages=*) packages="${arg#*=}" ;;
-	*)
-		echo "不明な引数: $arg" >&2
-		exit 1
-		;;
-	esac
-done
-
-# go-tools.yaml の pattern で空は弾かれるので、空なのは引数を渡し忘れたときだけ
-if [ -z "$packages" ]; then
-	echo "--packages が無い" >&2
-	exit 1
-fi
 if ! command -v go >/dev/null; then
-	echo "go が見つからない。go/go-install や proto, mise などで入れる" >&2
+	echo "go が見つからない。go/go-install や mise などで入れる" >&2
 	exit 1
 fi
 
-# proto / mise の go は shim で、カレントのディレクトリの設定 (.prototools / mise.toml) から Go のバージョンを決める。
+# mise / proto の go は shim で、カレントのディレクトリの設定 (mise.toml / .prototools) から Go のバージョンを決める。
 # 下でホームに移るとバージョンが決まらず失敗するので、先にワークスペースで本物の go の場所を引いておく。
 # go.mod の toolchain / go の行で Go が切り替わるときは、切り替わった先の Go になる
 go=go
@@ -48,22 +29,14 @@ if [ -n "${WORKSPACE_DIR:-}" ]; then
 fi
 
 # ワークスペースの go.mod (replace など) の影響を受けないよう、ホームで実行する。
-# go install <pkg>@<version> はカレントのモジュールを使わず、ツールのモジュールの go.mod だけに従う
+# go install <pkg>@<version> はカレントのモジュールを使わず、gopls のモジュールの go.mod だけに従う。
+# エディタやエージェントの LSP として使うもので、古い版を使う理由が無いので、常に最新を入れる
 cd "$HOME"
-
-IFS=, read -r -a pkgs <<<"$packages"
-for pkg in "${pkgs[@]}"; do
-	# モジュールの外の go install はバージョンが必須なので、無ければ最新にする
-	case "$pkg" in
-	*@*) ;;
-	*) pkg="$pkg@latest" ;;
-	esac
-	echo "go install $pkg"
-	"$go" install "$pkg"
-done
+echo "go install golang.org/x/tools/gopls@latest"
+"$go" install golang.org/x/tools/gopls@latest
 
 # go install の入れ先 (GOBIN、無ければ GOPATH の最初の要素の bin) が PATH に無ければ追加する。
-# go-install は ~/go/bin を通しているが、mise / proto などで入れた Go では通っていないことがあるため
+# go-install は ~/go/bin を通しているが、mise などで入れた Go では通っていないため
 bin=$("$go" env GOBIN)
 if [ -z "$bin" ]; then
 	gopath=$("$go" env GOPATH)
@@ -78,3 +51,4 @@ case ":$PATH:" in
 	printf 'export PATH=%q:"$PATH"\n' "$bin" >>/etc/sandbox-persistent.sh
 	;;
 esac
+"$bin/gopls" version

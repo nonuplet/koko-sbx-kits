@@ -16,5 +16,5 @@ kits:
 
 ## 注意点
 
-- govulncheck は入れない。`go/go-tools` の `packages` 引数に `golang.org/x/vuln/cmd/govulncheck@latest` を入れる
+- govulncheck は入れない。`go.mod` の `tool` の行 (`go get -tool golang.org/x/vuln/cmd/govulncheck`) か、`mise.toml` の `go:` バックエンドで入れる
 - govulncheck はモジュールのソースを読んで調べるので、依存モジュールが取得済みである必要がある (`go/go-setup`)

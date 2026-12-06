@@ -19,8 +19,8 @@ kits:
   # 依存モジュールの取得
   - ../v3-mixins/go/go-setup
 
-  # gopls のインストール (packages 引数で govulncheck なども入れられる)
-  - ../v3-mixins/go/go-tools
+  # Go の LSP (gopls) の最新版のインストール
+  - ../v3-mixins/go/gopls
 
   # (optional) これを入れるとsandbox内で自由に go get / go install できるようになる
   # サプライチェーン攻撃等の危険があるため注意!

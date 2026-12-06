@@ -31,7 +31,7 @@ kits:
 ## 依存
 
 - `go-dist`: `go/go-dist` も kits に入れる (`go.dev` / `dl.google.com` への接続の許可)
-- `go-install` を provides する。`go/go-setup` と `go/go-tools` は `integrates: ["go-install"]` で、この kit の後に実行される
+- `go-install` を provides する。`go/go-setup` と `go/gopls` は `integrates: ["go-install"]` で、この kit の後に実行される
 
 ## 注意点
 
