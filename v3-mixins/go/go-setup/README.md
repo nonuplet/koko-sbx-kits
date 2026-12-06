@@ -28,12 +28,13 @@ kits:
 いずれも任意で、kits に入れるとその後に実行される。
 
 - `go-install`: `go/go-install`
-- `proto`: `proto/proto`
-- `mise`: `mise/mise`
+- `mise`: `mise/mise`。`mise.toml` の Go を入れるときは、Go の配布元への接続の許可のため、`go/go-dist` も kits に入れる
+- `proto`: `proto/proto` (未検証)
 
 ## 注意点
 
-- Go は入れない。`go/go-install` や `.prototools`、`mise.toml` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
+- Go は入れない。`go/go-install` や `mise.toml` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
+- `mise.toml` の `go:` バックエンドのツール (`"go:golang.org/x/vuln/cmd/govulncheck"` など) は、mise が `go install` で入れる。そのときのモジュールのプロキシへの接続は、この kit (または `go/go-tools`) の install の許可で通る
 - Go を入れる kit は、PATH を `/etc/sandbox-persistent.sh` に追記している必要がある。install hook はこのファイルを読み込んでから go を探す
 - 取得するのはモジュールのプロキシ (`proxy.golang.org`) にあるモジュールだけ。private なモジュールなど、プロキシに無いモジュールは git での直接の取得 (`direct`) になり、接続が許可されていないので失敗し、sandbox の作成も失敗する
 - `dir` に `vendor/modules.txt` があるとき (`go mod vendor` / `go work vendor` の後) は、取得を飛ばす

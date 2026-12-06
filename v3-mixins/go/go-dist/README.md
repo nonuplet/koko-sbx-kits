@@ -20,5 +20,6 @@ kits:
 
 ## 注意点
 
-- Go は入れない。Go は `go/go-install` で入れる
+- Go は入れない。Go は `go/go-install`、または `mise.toml` に書いて `mise/mise` で入れる。mise で入れるときも、この kit を kits に入れる
+- `.prototools` に書いて `proto/proto` で Go を入れる使い方は、未検証
 - runtime では配布元を許可していない。sandbox の中で別のバージョンの Go に切り替えるときは、`go/go-proxy` を kits に入れる (`GOTOOLCHAIN` の自動切り替えは、配布元ではなくモジュールのプロキシから Go を取る)
