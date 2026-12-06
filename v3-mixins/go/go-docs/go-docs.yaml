@@ -1,0 +1,21 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-docs
+description: sandbox の中から、Go のドキュメント (go.dev) とパッケージのドキュメント (pkg.go.dev) を読めるようにする
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: Go とパッケージのドキュメントの読み取りを許可する
+    config:
+      runtime:
+        allow:
+          # 言語仕様 (/ref/spec)、モジュールのリファレンス (/ref/mod)、ドキュメント (/doc/**)、ブログなど。
+          # 読み取りだけなのでパスは絞らない。
+          # /dl/<file> は dl.google.com へリダイレクトするが、dl.google.com は開けないので Go の取得には使えない
+          - hosts: [go.dev]
+            methods: [GET, HEAD]
+          # パッケージのドキュメントと検索 (/search?q=...)
+          - hosts: [pkg.go.dev]
+            methods: [GET, HEAD]

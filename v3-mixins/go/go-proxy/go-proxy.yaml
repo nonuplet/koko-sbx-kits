@@ -1,0 +1,28 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-proxy
+description: sandbox の中から、Go のモジュールのプロキシ (proxy.golang.org) とチェックサムのデータベース (sum.golang.org) への読み取りの接続を許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: Go のモジュールのプロキシとチェックサムのデータベースの読み取りを許可する
+    config:
+      # runtime だけ開く。sandbox の作成中の取得は go-setup / go-tools が自分で開いている。
+      # どれも読み取りだけなので GET / HEAD に絞る
+      runtime:
+        allow:
+          # モジュールのプロキシ (GOPROXY の既定)。
+          # Go の自動の切り替え (GOTOOLCHAIN=auto) も、ここから golang.org/toolchain のモジュールとして Go を取るので、
+          # この kit を入れるとツールチェインの切り替えも通る (rust のように分けられない)
+          - hosts: [proxy.golang.org]
+            methods: [GET, HEAD]
+          # 大きな zip (ツールチェインなど) は、proxy.golang.org から署名付きの URL でここへリダイレクトされる。
+          # storage.googleapis.com はほかのバケットも読めるので、プロキシのバケットに絞る
+          - hosts: [storage.googleapis.com]
+            methods: [GET, HEAD]
+            paths: [/proxy-golang-org-prod/**]
+          # チェックサムのデータベース (GOSUMDB の既定)
+          - hosts: [sum.golang.org]
+            methods: [GET, HEAD]

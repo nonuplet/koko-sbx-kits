@@ -1,0 +1,54 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-tools
+description: gopls などの Go のツールを go install で入れる
+
+# Go を入れる kit の後に動かす。どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "go-install"
+  - "proto"
+  - "mise"
+
+args:
+  packages:
+    default: "golang.org/x/tools/gopls@latest"
+    # 値は go install の引数に入るので、モジュールのパスとバージョンに使う文字だけを受け付ける。
+    # 各要素を英数字で始めさせて、- で始まるオプションとして解釈されないようにする
+    pattern: "^[A-Za-z0-9][A-Za-z0-9._~/-]*(@[A-Za-z0-9._+-]+)?(,[A-Za-z0-9][A-Za-z0-9._~/-]*(@[A-Za-z0-9._+-]+)?)*$"
+    description: go install するパッケージをカンマ区切りで並べる (例 golang.org/x/tools/gopls@latest,honnef.co/go/tools/cmd/staticcheck@2025.1)。@version が無ければ @latest
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: ツールのインストール中だけ、Go のモジュールのプロキシ (proxy.golang.org) とチェックサムのデータベース (sum.golang.org) への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime の許可は go-proxy に任せる。
+      # どれも読み取りだけなので GET / HEAD に絞る
+      install:
+        allow:
+          # モジュールのプロキシ (GOPROXY の既定)。
+          # ツールが入っている Go より新しい Go を要るときは、Go もここから取る (GOTOOLCHAIN=auto)
+          - hosts: [proxy.golang.org]
+            methods: [GET, HEAD]
+          # 大きな zip (ツールチェインなど) は、proxy.golang.org から署名付きの URL でここへリダイレクトされる。
+          # storage.googleapis.com はほかのバケットも読めるので、プロキシのバケットに絞る
+          - hosts: [storage.googleapis.com]
+            methods: [GET, HEAD]
+            paths: [/proxy-golang-org-prod/**]
+          # チェックサムのデータベース (GOSUMDB の既定)
+          - hosts: [sum.golang.org]
+            methods: [GET, HEAD]
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Go のツールを入れる
+    config:
+      install:
+        # スクリプトは go-tools.dockerfile で入れ、args は argv で渡す。
+        # agent のホームに入れるので、agent ユーザで動かす
+        - description: Go のツールを入れる
+          user: "1000"
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/go-tools/install.sh
+            - "--packages=${{ kit.args.packages }}"

@@ -1,0 +1,74 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-install
+description: go.dev から Go を入れ、cgo を使うときはビルドツール (build-essential) も入れる
+
+# go-setup / go-tools が integrates: ["go-install"] で、この kit の後に動くようにするため。
+# args.version の既定の auto はバージョンの形ではないので、provides のバージョンは kit 自体のバージョンになる
+version: "1.0.0"
+provides:
+  - "go-install"
+# Go の配布元 (go.dev / dl.google.com) への接続は、go-dist の install の network policy で許可される
+requires:
+  - "go-dist"
+
+args:
+  version:
+    default: "auto"
+    # 値はスクリプトの中でバージョンの解決に使うので、決まった形だけを受け付ける
+    pattern: '^(auto|latest|[0-9]+\.[0-9]+(\.[0-9]+)?)$'
+    description: 入れる Go のバージョン。auto は go.work / go.mod の toolchain の行、go の行の順に読み、どちらも無ければ最新の安定版。latest / 1.23 / 1.23.4 も指定できる
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。
+    # 使える文字は go-setup の dir と揃える
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: go.mod のあるディレクトリ (ワークスペースからの相対パス)。go.work / go.mod はここからワークスペースのルートまでさかのぼって探す
+  cgo:
+    default: "false"
+    enum: ["true", "false"]
+    description: true にすると、cgo に要る C コンパイラ (build-essential) を入れる。go test -race や、C のコードを含むパッケージのビルドに要る
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、apt のミラーへの接続を許可する (cgo が true のときの build-essential のインストール用)
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない。
+      # go.dev / dl.google.com は requires の go-dist が install で許可している。
+      # network policy は args で切り替えられないので、cgo が false でも apt のミラーは開く
+      install:
+        allow:
+          - deb.debian.org
+          - dhi.io
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Go と、cgo に要るビルドツールを入れる
+    config:
+      install:
+        # Go は gcc が無いと自動で cgo を無効にしてビルドするので、cgo を使わないときは入れない。
+        # args は argv で渡し、シェルのコードとして解釈させない ($0 が bash、$1 が --cgo=...)
+        - description: cgo が true なら、C コンパイラ (build-essential) を入れる
+          user: "0"
+          command:
+            - bash
+            - -c
+            - |
+              if [ "$1" != --cgo=true ]; then
+                echo "cgo が false なので、build-essential のインストールを飛ばす"
+                exit 0
+              fi
+              apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 build-essential
+            - bash
+            - "--cgo=${{ kit.args.cgo }}"
+        # スクリプトは go-install.dockerfile で入れ、args は argv で渡す。
+        # agent の所有のディレクトリに入れるので、agent ユーザで動かす
+        - description: Go を入れる
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/go-install/install.sh
+            - "--version=${{ kit.args.version }}"
+            - "--dir=${{ kit.args.dir }}"
