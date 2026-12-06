@@ -1,0 +1,54 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-setup
+description: ワークスペースの go.mod / go.work の依存モジュールを取得する
+
+# Go を入れる kit の後に動かす。どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "go-install"
+  - "proto"
+  - "mise"
+
+args:
+  dir:
+    default: "."
+    # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする
+    pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
+    description: go.mod (または go.work) のあるディレクトリ (ワークスペースからの相対パス)
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: 依存モジュールの取得中だけ、Go のモジュールのプロキシ (proxy.golang.org) とチェックサムのデータベース (sum.golang.org) への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime の許可は go-proxy に任せる。
+      # どれも読み取りだけなので GET / HEAD に絞る
+      install:
+        allow:
+          # モジュールのプロキシ (GOPROXY の既定)。
+          # go.mod の toolchain / go の行に合わせた Go の自動の取得 (GOTOOLCHAIN=auto) も、ここから golang.org/toolchain のモジュールとして取る
+          - hosts: [proxy.golang.org]
+            methods: [GET, HEAD]
+          # 大きな zip (ツールチェインなど) は、proxy.golang.org から署名付きの URL でここへリダイレクトされる。
+          # storage.googleapis.com はほかのバケットも読めるので、プロキシのバケットに絞る
+          - hosts: [storage.googleapis.com]
+            methods: [GET, HEAD]
+            paths: [/proxy-golang-org-prod/**]
+          # チェックサムのデータベース (GOSUMDB の既定)。go.sum に無いモジュールの検証に使う
+          - hosts: [sum.golang.org]
+            methods: [GET, HEAD]
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: 依存モジュールを取得する
+    config:
+      install:
+        # スクリプトは go-setup.dockerfile で入れ、args は argv で渡す。
+        # 取得したモジュールは agent のホーム (~/go/pkg/mod) に入るので、agent ユーザで動かす
+        - description: 依存モジュールを取得する
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/go-setup/install.sh
+            - "--dir=${{ kit.args.dir }}"

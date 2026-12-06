@@ -1,0 +1,17 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-vulndb
+description: sandbox の中から、govulncheck が使う Go の脆弱性データベース (vuln.go.dev) への読み取りの接続を許可する
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: Go の脆弱性データベース (vuln.go.dev) の読み取りを許可する
+    config:
+      # govulncheck は sandbox の中で実行するので、runtime だけ開く。
+      # データベースは静的なファイル (index/、ID/) の取得だけなので、GET / HEAD に絞る
+      runtime:
+        allow:
+          - hosts: [vuln.go.dev]
+            methods: [GET, HEAD]

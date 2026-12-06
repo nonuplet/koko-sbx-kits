@@ -1,0 +1,24 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: go-dist
+description: sandbox の作成中だけ、Go の配布元 (go.dev / dl.google.com) への接続を許可する
+
+# go-install が requires: ["go-dist"] で、この kit を必須にするため
+version: "1.0.0"
+provides:
+  - "go-dist"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、Go の配布元 (go.dev / dl.google.com) への接続を許可する
+    config:
+      # install の許可は composition の install hook 全体で開くので、Go を入れるどの kit の hook からも使える。
+      # runtime では何も開けない
+      install:
+        allow:
+          # バージョンの一覧とチェックサム (/dl/?mode=json)。/dl/<file> は dl.google.com へリダイレクトする
+          - go.dev
+          # アーカイブ本体の取得元
+          - dl.google.com

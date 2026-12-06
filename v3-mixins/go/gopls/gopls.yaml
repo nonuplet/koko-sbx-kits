@@ -1,0 +1,47 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: gopls
+description: Go の LSP (gopls) の最新版を go install で入れる
+
+# Go を入れる kit の後に動かす。どれも任意なので integrates にする (provides する kit が無くてもエラーにならない)
+integrates:
+  - "go-install"
+  - "proto"
+  - "mise"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: gopls のインストール中だけ、Go のモジュールのプロキシ (proxy.golang.org) とチェックサムのデータベース (sum.golang.org) への接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime の許可は go-proxy に任せる。
+      # どれも読み取りだけなので GET / HEAD に絞る
+      install:
+        allow:
+          # モジュールのプロキシ (GOPROXY の既定)。
+          # gopls が入っている Go より新しい Go を要るときは、Go もここから取る (GOTOOLCHAIN=auto)
+          - hosts: [proxy.golang.org]
+            methods: [GET, HEAD]
+          # 大きな zip (ツールチェインなど) は、proxy.golang.org から署名付きの URL でここへリダイレクトされる。
+          # storage.googleapis.com はほかのバケットも読めるので、プロキシのバケットに絞る
+          - hosts: [storage.googleapis.com]
+            methods: [GET, HEAD]
+            paths: [/proxy-golang-org-prod/**]
+          # チェックサムのデータベース (GOSUMDB の既定)
+          - hosts: [sum.golang.org]
+            methods: [GET, HEAD]
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: gopls を入れる
+    config:
+      install:
+        # スクリプトは gopls.dockerfile で入れる。
+        # agent のホームに入れるので、agent ユーザで動かす。
+        # WORKSPACE_DIR は、mise / proto の shim でワークスペースの Go を決めるのに使う
+        - description: gopls を入れる
+          user: "1000"
+          env: [WORKSPACE_DIR]
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/gopls/install.sh

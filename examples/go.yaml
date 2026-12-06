@@ -1,0 +1,35 @@
+schemaVersion: "1"
+name: kit-test
+agent: shell
+workspace: .
+kits:
+  # base + Claude Code
+  - docker.io/sbx/shell:1.1.0
+  - docker.io/sbx/claude-mixin:2.1.333
+
+  # Go のインストール用のネットワークポリシーと、Go のインストール
+  # Go のバージョンは go.work / go.mod の toolchain / go の行 (無ければ最新の安定版) で決まる
+  - ../v3-mixins/go/go-dist
+  - ../v3-mixins/go/go-install
+  # cgo (go test -race など) を使う場合
+  # - source: ../v3-mixins/go/go-install
+  #   args:
+  #     cgo: "true"
+
+  # 依存モジュールの取得
+  - ../v3-mixins/go/go-setup
+
+  # Go の LSP (gopls) の最新版のインストール
+  - ../v3-mixins/go/gopls
+
+  # (optional) これを入れるとsandbox内で自由に go get / go install できるようになる
+  # サプライチェーン攻撃等の危険があるため注意!
+  # - ../v3-mixins/go/go-proxy
+
+  # (optional) govulncheck の脆弱性データベースと、Go のドキュメントの参照
+  # - ../v3-mixins/go/go-vulndb
+  # - ../v3-mixins/go/go-docs
+
+sandboxOptions:
+  cpus: 4
+  memory: 6g
