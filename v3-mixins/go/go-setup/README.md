@@ -36,7 +36,7 @@ kits:
 - Go は入れない。`go/go-install` や `.prototools`、`mise.toml` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
 - Go を入れる kit は、PATH を `/etc/sandbox-persistent.sh` に追記している必要がある。install hook はこのファイルを読み込んでから go を探す
 - 取得するのはモジュールのプロキシ (`proxy.golang.org`) にあるモジュールだけ。private なモジュールなど、プロキシに無いモジュールは git での直接の取得 (`direct`) になり、接続が許可されていないので失敗し、sandbox の作成も失敗する
-- `vendor/modules.txt` があるとき (`go.work` が無い場合) は、ビルドが vendor を使うので取得を飛ばす
+- `dir` に `vendor/modules.txt` があるとき (`go mod vendor` / `go work vendor` の後) は、取得を飛ばす
 - `go mod download` は取得だけで、ビルドはしない
 - 扱えるのは 1 つの `dir` だけ。モノレポで、別々のモジュールが複数あるときは、`go.work` のあるディレクトリか、1 つを選ぶ
 - runtime ではモジュールのプロキシへの接続を許可していない。sandbox の中で `go get` などをするときは、`go/go-proxy` も kits に入れる

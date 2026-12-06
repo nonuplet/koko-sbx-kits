@@ -50,8 +50,9 @@ fi
 # その Go がモジュールのプロキシから取得され、以降のコマンドもその Go で動く
 go version
 
-# vendor があると、ビルドは vendor のモジュールを使うので取得しない
-if [ ! -f go.work ] && [ -f vendor/modules.txt ]; then
+# vendor があると、ビルドは vendor のモジュールを使うので取得しない。
+# go.work があるときの vendor は、go work vendor で go.work の隣に作られる
+if [ -f vendor/modules.txt ]; then
 	echo "vendor/modules.txt があるので、依存モジュールの取得を飛ばす"
 	exit 0
 fi

@@ -4,6 +4,7 @@
 #
 # 使い方: install.sh --packages=<pkg[@version]>[,<pkg[@version]>...]
 #   --packages: go install するパッケージ。@version が無ければ @latest
+# ワークスペースは環境変数 WORKSPACE_DIR で受け取る
 
 # hook は sandbox-persistent.sh を読まず、Go を入れた kit が通した PATH が見えないので、最初に読み込む。
 # set -u より前に読むのは、このファイルが未定義の変数を参照していても止まらないようにするため
@@ -24,38 +25,48 @@ for arg in "$@"; do
 	esac
 done
 
+# go-tools.yaml の pattern で空は弾かれるので、空なのは引数を渡し忘れたときだけ
 if [ -z "$packages" ]; then
-	echo "packages が空なので、ツールのインストールを飛ばす"
-	exit 0
+	echo "--packages が無い" >&2
+	exit 1
 fi
 if ! command -v go >/dev/null; then
 	echo "go が見つからない。go/go-install や proto, mise などで入れる" >&2
 	exit 1
 fi
 
-# ワークスペースの go.mod (toolchain の行など) の影響を受けないよう、ホームで実行する。
+# proto / mise の go は shim で、カレントのディレクトリの設定 (.prototools / mise.toml) から Go のバージョンを決める。
+# 下でホームに移るとバージョンが決まらず失敗するので、先にワークスペースで本物の go の場所を引いておく。
+# go.mod の toolchain / go の行で Go が切り替わるときは、切り替わった先の Go になる
+go=go
+if [ -n "${WORKSPACE_DIR:-}" ]; then
+	if ! goroot=$(cd "$WORKSPACE_DIR" && go env GOROOT); then
+		echo "ワークスペースで go の場所 (GOROOT) を決められない" >&2
+		exit 1
+	fi
+	go="$goroot/bin/go"
+fi
+
+# ワークスペースの go.mod (replace など) の影響を受けないよう、ホームで実行する。
 # go install <pkg>@<version> はカレントのモジュールを使わず、ツールのモジュールの go.mod だけに従う
 cd "$HOME"
 
 IFS=, read -r -a pkgs <<<"$packages"
 for pkg in "${pkgs[@]}"; do
-	if [ -z "$pkg" ]; then
-		continue
-	fi
 	# モジュールの外の go install はバージョンが必須なので、無ければ最新にする
 	case "$pkg" in
 	*@*) ;;
 	*) pkg="$pkg@latest" ;;
 	esac
 	echo "go install $pkg"
-	go install "$pkg"
+	"$go" install "$pkg"
 done
 
 # go install の入れ先 (GOBIN、無ければ GOPATH の最初の要素の bin) が PATH に無ければ追加する。
 # go-install は ~/go/bin を通しているが、mise / proto などで入れた Go では通っていないことがあるため
-bin=$(go env GOBIN)
+bin=$("$go" env GOBIN)
 if [ -z "$bin" ]; then
-	gopath=$(go env GOPATH)
+	gopath=$("$go" env GOPATH)
 	bin="${gopath%%:*}/bin"
 fi
 case ":$PATH:" in

@@ -5,7 +5,7 @@ sandbox の中から、Go のモジュールのプロキシ (proxy.golang.org) �
 ## sandbox への変更
 
 - `proxy.golang.org` と `sum.golang.org` への GET / HEAD が許可される
-- `storage.googleapis.com` の `/proxy-golang-org-prod/**` (proxy.golang.org が大きな zip をリダイレクトする先) への GET / HEAD が許可される
+- `storage.googleapis.com` の `/proxy-golang-org-prod/**` への GET / HEAD が許可される
 
 ## 使い方
 

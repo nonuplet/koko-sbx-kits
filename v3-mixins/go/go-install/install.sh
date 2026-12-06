@@ -2,7 +2,7 @@
 # go.dev の Linux 版の Go を agent ユーザのディレクトリに入れ、PATH に追加する。
 # go-install.yaml の install hook から、agent ユーザで、kit の args を引数にして呼ばれる。
 #
-# 使い方: install.sh [--version=<auto|latest|X.Y|X.Y.Z>] [--dir=<dir>]
+# 使い方: install.sh [--version=<auto|latest|X.Y|X.Y.Z|X.YrcN>] [--dir=<dir>]
 #   --version: 入れる Go のバージョン (既定: auto)
 #   --dir:     go.mod のあるディレクトリ (ワークスペースからの相対パス、既定: .)
 # ワークスペースは環境変数 WORKSPACE_DIR で受け取る
@@ -61,6 +61,12 @@ read_directive() {
 	sed -n -e 's/\r$//' -e "s|^[[:space:]]*$2[[:space:]][[:space:]]*\\([^[:space:]/]*\\).*|\\1|p" "$1" | sed -n 1p
 }
 
+# $1 が $2 より古いバージョンか。
+# sort -V は Go と同じく 1.21 < 1.21rc1 < 1.21.0 の順に並べる (英字は . より前に来る)
+version_lt() {
+	[ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | sed -n 1p)" = "$1" ]
+}
+
 spec="$version"
 if [ "$spec" = auto ]; then
 	spec=latest
@@ -77,9 +83,19 @@ if [ "$spec" = auto ]; then
 	else
 		toolchain=$(read_directive "$file" toolchain)
 		go_line=$(read_directive "$file" go)
+		toolchain_version=
 		if [[ "$toolchain" =~ ^go([0-9]+\.[0-9]+(\.[0-9]+|rc[0-9]+)?)$ ]]; then
+			toolchain_version="${BASH_REMATCH[1]}"
+		fi
+		# go コマンドは toolchain の行と go の行の新しいほうを使う。
+		# toolchain の行が古い (go の行だけ上げて書き換え忘れたなど) と、入れた Go が使われないので、go の行に従う
+		if [ -n "$toolchain_version" ] && [ -n "$go_line" ] && version_lt "$toolchain_version" "$go_line"; then
+			echo "$file の toolchain の行 ($toolchain) は go の行 ($go_line) より古いので、go の行に従う"
+			toolchain_version=
+		fi
+		if [ -n "$toolchain_version" ]; then
 			# toolchain の行は、そのモジュールで使うツールチェインの指定なので、そのバージョンを入れる
-			spec="${BASH_REMATCH[1]}"
+			spec="$toolchain_version"
 			echo "$file の toolchain の行 ($toolchain) の Go を入れる"
 		elif [[ "$go_line" =~ ^1\.([0-9]+)(\.[0-9]+|rc[0-9]+)?$ ]] && [ "${BASH_REMATCH[1]}" -lt 21 ]; then
 			# Go 1.21 より前の go の行は言語のバージョンで、必要なツールチェインを表さないので、最新を入れる

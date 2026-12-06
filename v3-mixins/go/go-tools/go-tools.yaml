@@ -45,9 +45,11 @@ capabilities:
     config:
       install:
         # スクリプトは go-tools.dockerfile で入れ、args は argv で渡す。
-        # agent のホームに入れるので、agent ユーザで動かす
+        # agent のホームに入れるので、agent ユーザで動かす。
+        # WORKSPACE_DIR は、proto / mise の shim でワークスペースの Go を決めるのに使う
         - description: Go のツールを入れる
           user: "1000"
+          env: [WORKSPACE_DIR]
           command:
             - bash
             - /usr/local/lib/sbx-kits/go-tools/install.sh

@@ -18,8 +18,8 @@ args:
   version:
     default: "auto"
     # 値はスクリプトの中でバージョンの解決に使うので、決まった形だけを受け付ける
-    pattern: '^(auto|latest|[0-9]+\.[0-9]+(\.[0-9]+)?)$'
-    description: 入れる Go のバージョン。auto は go.work / go.mod の toolchain の行、go の行の順に読み、どちらも無ければ最新の安定版。latest / 1.23 / 1.23.4 も指定できる
+    pattern: '^(auto|latest|[0-9]+\.[0-9]+(\.[0-9]+|rc[0-9]+)?)$'
+    description: 入れる Go のバージョン。auto は go.work / go.mod の toolchain の行と go の行の新しいほうに従い、どちらも無ければ最新の安定版。latest / 1.23 / 1.23.4 / 1.25rc1 も指定できる
   dir:
     default: "."
     # 各要素をドット以外で始めさせて、.. でワークスペースの外に出られないようにする。

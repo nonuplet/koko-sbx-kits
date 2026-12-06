@@ -45,8 +45,9 @@ kits:
 ## 注意点
 
 - Go は入れない。`go/go-install` や `.prototools`、`mise.toml` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
-- ワークスペースの `go.mod` とは関係なく、ホームのディレクトリで `go install` する。`go.mod` の `tool` の行のツールは `go/go-setup` が依存として取得するので、`go tool <name>` で使う
-- ツールが入っている Go より新しい Go を要るときは、その Go もモジュールのプロキシから取得して、それでビルドする (`GOTOOLCHAIN=auto`)
+- ビルドに使う Go は、ワークスペースのルートで `go` を実行したときのもの (`.prototools` / `mise.toml` や、`go.mod` の `toolchain` / `go` の行で決まる Go)。`go install` 自体はホームのディレクトリで実行するので、ワークスペースの `go.mod` の依存や `replace` は使わない
+- `go.mod` の `tool` の行のツールは `go/go-setup` が依存として取得するので、`go tool <name>` で使う
+- ツールがビルドに使う Go より新しい Go を要るときは、その Go もモジュールのプロキシから取得して、それでビルドする (`GOTOOLCHAIN=auto`)
 - golangci-lint は、公式には `go install` ではなくバイナリでの導入を勧めている。`go install` で入れると、ビルドに使った Go によって動作が変わることがある
 - runtime ではモジュールのプロキシへの接続を許可していない。sandbox の中でツールを追加するときは、`go/go-proxy` も kits に入れる
 - インストールは sandbox の作成時にだけ動く。`packages` を変えても、既存の sandbox には反映されない
