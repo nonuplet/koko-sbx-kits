@@ -33,13 +33,24 @@ kits:
 
 ## 注意点
 
+### Go を入れる kit
+
 - Go は入れない。`go/go-install` や `mise.toml` などで別の kit に入れさせる。見つからないと sandbox の作成が失敗する
-- `mise.toml` の `go:` バックエンドのツール (`"go:golang.org/x/vuln/cmd/govulncheck"` など) は、mise が `go install` で入れる。そのときのモジュールのプロキシへの接続は、この kit (または `go/gopls`) の install の許可で通る
 - Go を入れる kit は、PATH を `/etc/sandbox-persistent.sh` に追記している必要がある。install hook はこのファイルを読み込んでから go を探す
+- `mise.toml` の `go:` バックエンドのツール (`"go:golang.org/x/vuln/cmd/govulncheck"` など) は、mise が `go install` で入れる。そのときのモジュールのプロキシへの接続は、この kit (または `go/gopls`) の install の許可で通る
+
+### 取得するモジュール
+
 - 取得するのはモジュールのプロキシ (`proxy.golang.org`) にあるモジュールだけ。private なモジュールなど、プロキシに無いモジュールは git での直接の取得 (`direct`) になり、接続が許可されていないので失敗し、sandbox の作成も失敗する
-- `dir` に `vendor/modules.txt` があるとき (`go mod vendor` / `go work vendor` の後) は、取得を飛ばす
 - `go mod download` は取得だけで、ビルドはしない
+- `dir` に `vendor/modules.txt` があるとき (`go mod vendor` / `go work vendor` の後) は、取得を飛ばす
+
+### `dir`
+
 - 扱えるのは 1 つの `dir` だけ。モノレポで、別々のモジュールが複数あるときは、`go.work` のあるディレクトリか、1 つを選ぶ
-- runtime ではモジュールのプロキシへの接続を許可していない。sandbox の中で `go get` などをするときは、`go/go-proxy` も kits に入れる
-- 取得は sandbox の作成時にだけ動く。`go.mod` を変えても、既存の sandbox には反映されない
 - `dir` のディレクトリがワークスペースに無いと、sandbox の作成が失敗する (`go.mod` / `go.work` が無いだけなら、取得を飛ばす)
+
+### 取得のタイミングと runtime
+
+- 取得は sandbox の作成時にだけ動く。`go.mod` を変えても、既存の sandbox には反映されない
+- runtime ではモジュールのプロキシへの接続を許可していない。sandbox の中で `go get` などをするときは、`go/go-proxy` も kits に入れる
