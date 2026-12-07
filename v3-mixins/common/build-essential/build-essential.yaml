@@ -1,0 +1,32 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: build-essential
+description: C / C++ のコンパイラとリンカ (build-essential) を入れる
+
+# rustup-install が requires: ["build-essential"] で、mise が integrates: ["build-essential"] で、
+# この kit の後に動くようにするため。
+# deb/build-essential はワークロードの kit の公開時に付く名前で、自分では書けないので、普通の名前にする
+version: "1.0.0"
+provides:
+  - "build-essential"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、apt のミラーへの接続を許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          - deb.debian.org
+          - dhi.io
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: build-essential を入れる
+    config:
+      install:
+        # ほかの kit の hook も apt を使うことがあるので、dpkg のロックが空くまで待つ
+        - description: build-essential を入れる
+          user: "0"
+          command: apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 build-essential

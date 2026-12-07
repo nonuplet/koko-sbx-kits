@@ -11,9 +11,11 @@ version: "1.0.0"
 
 provides:
   - "mise"
-# mise は node を入れた直後に node -v を実行するので、node-dist が libatomic1 を入れた後に動かす (任意)
+# mise は node を入れた直後に node -v を実行するので、node-dist が libatomic1 を入れた後に動かす (任意)。
+# go: / cargo: バックエンドのツールや、ソースからビルドするツールが C コンパイラを使えるよう、build-essential の後にも動かす (任意)
 integrates:
   - "node-dist"
+  - "build-essential"
 
 args:
   version:

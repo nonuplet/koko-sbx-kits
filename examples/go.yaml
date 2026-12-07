@@ -11,10 +11,8 @@ kits:
   # Go のバージョンは go.work / go.mod の toolchain / go の行 (無ければ最新の安定版) で決まる
   - ../v3-mixins/go/go-dist
   - ../v3-mixins/go/go-install
-  # cgo (go test -race など) を使う場合
-  # - source: ../v3-mixins/go/go-install
-  #   args:
-  #     cgo: "true"
+  # cgo (go test -race など) を使う場合は、C コンパイラも入れる
+  # - ../v3-mixins/common/build-essential
 
   # 依存モジュールの取得
   - ../v3-mixins/go/go-setup
