@@ -1,0 +1,90 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: orca-remote-server
+description: sandbox の中で Orca のサーバ (orca-ide serve) を動かし、ホストの Orca から Remote Orca Server として接続できるようにする
+
+args:
+  version:
+    default: "latest"
+    # 値はダウンロードの URL に使うので、決まった形だけを受け付ける
+    pattern: '^(latest|[0-9]+\.[0-9]+\.[0-9]+)$'
+    description: 入れる Orca サーバのバージョン。latest か 1.4.280 の形。ホストの Orca が自動更新されるなら latest にする
+  port:
+    # Orca の既定の 6768 は、ホストのデスクトップ版の Orca が待ち受けている。
+    # WSL の mirrored ネットワークなどでは、同じ番号で公開すると Windows から見てぶつかるので、ずらす。
+    # sandbox の中とホスト側で同じ番号を使えば、ペアリング URL のポートを指定しなくて済む
+    default: "16768"
+    pattern: "^[1-9][0-9]{0,4}$"
+    description: sandbox の中で Orca サーバが待ち受けるポート。sandbox を複数動かすときも、変えるのはホスト側のポートだけでよい
+  pairingAddress:
+    default: "127.0.0.1"
+    # IPv4 / ホスト名 / ポート付き (127.0.0.1:16769) を受け付ける
+    pattern: "^[A-Za-z0-9.:-]+$"
+    description: ペアリング URL に書き込む接続先。ホスト側のポートを port と違う番号にしたときは 127.0.0.1:<ホスト側のポート> にする
+
+# port@1 は使わない。host 側のポートは runtime が空いているものを割り当て、kit からは固定できない。
+# ペアリング URL にはポートが入るので、起動のたびに変わると再ペアリングが要る。
+# host 側のポートは sbxenv の ports で固定する (README の「使い方」)
+capabilities:
+  # startup hook を background で動かしても、最後のセッションが切れると sandbox は止まる。
+  # sbx kit add では付けられないので、sandbox の作成時に入れる
+  - type: com.docker.sandbox/long-running@1
+
+  - type: com.docker.sandbox/network-policy@2
+    description: Orca サーバのリリース (stablyai/orca) のダウンロードだけを許可する
+    config:
+      # 作成時のインストールと、sandbox の中で手で行う更新の両方で使うので、install と runtime で同じものを開ける。
+      # github.com は stablyai/orca のリリースのダウンロードの GET / HEAD だけに絞り、エージェントが GitHub の他の場所に届かないようにする
+      install:
+        allow:
+          - hosts: [github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /stablyai/orca/releases/latest/download/**
+              - /stablyai/orca/releases/download/**
+          # リリースのアセットは github.com から署名付きの URL にリダイレクトされる。
+          # パスは署名付きで決まった形が無いので、method だけ絞る (URL は上の github.com からしか得られない)
+          - hosts: [
+              release-assets.githubusercontent.com,
+              objects.githubusercontent.com,
+            ]
+            methods: [GET, HEAD]
+      runtime:
+        allow:
+          - hosts: [github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /stablyai/orca/releases/latest/download/**
+              - /stablyai/orca/releases/download/**
+          - hosts: [
+              release-assets.githubusercontent.com,
+              objects.githubusercontent.com,
+            ]
+            methods: [GET, HEAD]
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Orca サーバを入れ、sandbox の起動のたびに orca-ide serve を動かす
+    config:
+      # 同梱の node は libatomic.so.1 にリンクしていないので、node-dist と違い libatomic1 は入れない
+      install:
+        # スクリプトは orca-remote-server.dockerfile で入れ、args は argv で渡す。
+        # 手で更新するときも同じスクリプトを使うので、agent の所有のディレクトリに入れる
+        - description: Orca サーバを入れる
+          user: "1000"
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/orca-remote-server/install.sh
+            - "--version=${{ kit.args.version }}"
+      # sbx の startup hook は agent と並行して動く。background にしないと、サーバが終わるまで hook が終わらない。
+      # プロセスは stop で消えるので、起動のたびに立ち上げ直す
+      startup:
+        - description: Orca サーバ (orca-ide serve) を起動する
+          user: "1000"
+          background: true
+          command:
+            - bash
+            - /usr/local/lib/sbx-kits/orca-remote-server/serve.sh
+            - "--port=${{ kit.args.port }}"
+            - "--pairing-address=${{ kit.args.pairingAddress }}"

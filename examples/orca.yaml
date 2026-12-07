@@ -1,0 +1,30 @@
+schemaVersion: "1"
+name: kit-test
+agent: shell
+workspace: .
+kits:
+  # base + Claude Code
+  - docker.io/sbx/shell:1.1.0
+  - docker.io/sbx/claude-mixin:2.1.333
+
+  # sandbox の中で Orca のサーバを動かし、ホストの Orca から Remote Orca Server として接続する
+  # ペアリング URL は sbx exec <sandbox> orca-pair で発行し、更新は sandbox の中で orca-update を実行する
+  - ../v3-mixins/tools/orca-remote-server
+  # この kit を入れた sandbox を他にも動かしている場合は、上の行の代わりにこちらを使い、
+  # ペアリング URL の接続先に、下の ports の host と同じポートを書く
+  # - source: ../v3-mixins/tools/orca-remote-server
+  #   args:
+  #     pairingAddress: "127.0.0.1:16769"
+
+# Orca のサーバ (sandbox の中の 16768) をホストに公開する。
+# hostIP を省略すると、ホストのループバックだけで待ち受ける。
+# ホスト側を Orca の既定の 6768 にすると、ホストのデスクトップ版の Orca とぶつかる。
+# この kit を入れた sandbox を他にも動かしている場合は、sandbox 側はそのままで、host だけを 16769 などに変える
+ports:
+  - sandbox: 16768
+    host: 16768
+
+# ホストの環境と相談して決めてください
+sandboxOptions:
+  cpus: 4
+  memory: 6g
