@@ -1,0 +1,51 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: plugin-gopls-lsp
+description: Claude Code に Go の LSP プラグイン (gopls-lsp) を入れる
+
+# Claude Code を入れる kit (sbx/claude-mixin など) の後に動かす。
+# claude コマンド自体はイメージのファイルなので順序に関係なく使えるが、
+# その kit の hook が ~/.claude を作る・書き換える場合に、こちらの変更が上書きされないようにする
+integrates:
+  - "claude"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    description: プラグインのインストール中だけ、GitHub の anthropics/claude-plugins-official の clone を許可する
+    config:
+      # install hook の実行中だけ開く。runtime にはプラグインの更新のための許可を入れない。
+      # マーケットプレイスは git の smart HTTP で clone される。gopls-lsp はこのリポジトリの中にあるので、ほかの取得元は要らない
+      install:
+        allow:
+          # info/refs の取得。clone の URL は .git 付き・無しのどちらでも通るので両方書く
+          - hosts: [github.com]
+            methods: [GET, HEAD]
+            paths:
+              - /anthropics/claude-plugins-official/**
+              - /anthropics/claude-plugins-official.git/**
+          # git の smart HTTP は fetch でも POST を使う。git-receive-pack (push) は許可しない
+          - hosts: [github.com]
+            methods: [POST]
+            paths:
+              - /anthropics/claude-plugins-official/git-upload-pack
+              - /anthropics/claude-plugins-official.git/git-upload-pack
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Claude Code に gopls-lsp プラグインを入れる
+    config:
+      install:
+        # プラグインは ~/.claude に入り、~/.claude/settings.json で有効化されるので、agent ユーザで動かす。
+        # gopls-lsp@claude-plugins-official だけだと、空の ~/.claude では
+        # "Plugin "gopls-lsp" not found in marketplace" で失敗するので、--marketplace でマーケットプレイスを追加してから入れる。
+        # このときプラグイン名に @<marketplace> を付けるとエラーになる (マーケットプレイスの指定はどちらか一方だけ)
+        - description: gopls-lsp プラグインを入れる
+          user: "1000"
+          command:
+            - claude
+            - plugin
+            - install
+            - gopls-lsp
+            - --marketplace
+            - anthropics/claude-plugins-official
