@@ -1,13 +1,11 @@
 # go-install
 
-go.dev から Go を入れ、cgo を使うときはビルドツール (build-essential) も入れる
+go.dev から Go を入れる
 
 ## sandbox への変更
 
 - Go が go.dev の Linux 版で `~/.local/share/go-install` (agent ユーザ) に入り、その `bin` と `~/go/bin` (`go install` で入れたツールの置き場所) が PATH の先頭に追加される
-- `cgo` 引数が `true` なら、`build-essential` が apt で入る
 - インストール用のスクリプトが `/usr/local/lib/sbx-kits/go-install/install.sh` に置かれる
-- install hook の実行中だけ、apt のミラーへの接続が許可される (`go.dev` / `dl.google.com` は `go/go-dist` が許可する)
 
 ## 使い方
 
@@ -17,16 +15,14 @@ kits:
   - source: ${{ env.fileDir }}/../v3-mixins/go/go-install
     args:
       version: "1.23" # 省略すると go.work / go.mod に従う
-      cgo: "true" # 省略すると build-essential を入れない
 ```
 
 ## 引数
 
-| 名前      | 必須 | 既定値  | 説明                                                                                                                                          |
-| --------- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version` |      | `auto`  | `auto` / `latest` / `1.23` / `1.23.4` / `1.25rc1`。`auto` は go.work / go.mod の `toolchain` の行と `go` の行に従う (下の「Go のバージョン」) |
-| `dir`     |      | `.`     | `go.mod` のあるディレクトリ (ワークスペースからの相対パス)。`go/go-setup` の `dir` と揃える                                                   |
-| `cgo`     |      | `false` | `true` にすると、cgo に要る C コンパイラ (`build-essential`) を入れる                                                                         |
+| 名前      | 必須 | 既定値 | 説明                                                                                                                                          |
+| --------- | ---- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` |      | `auto` | `auto` / `latest` / `1.23` / `1.23.4` / `1.25rc1`。`auto` は go.work / go.mod の `toolchain` の行と `go` の行に従う (下の「Go のバージョン」) |
+| `dir`     |      | `.`    | `go.mod` のあるディレクトリ (ワークスペースからの相対パス)。`go/go-setup` の `dir` と揃える                                                   |
 
 ## 依存
 
@@ -57,9 +53,8 @@ kits:
 
 ### cgo
 
-- `cgo` が `false` だと C コンパイラが無いので、Go は自動で cgo を無効にしてビルドする。`go test -race` や、cgo を使うパッケージ (`mattn/go-sqlite3` など) のビルドは失敗する
-- `rust/rustup-install` など、別の kit が `build-essential` を入れていると、`cgo` が `false` でも cgo が有効になる
-- `cgo` が `false` でも、install hook の実行中は apt のミラーへの接続が許可される
+- C コンパイラは入れない。cgo (`go test -race` や、`mattn/go-sqlite3` などの C のコードを含むパッケージのビルド) を使うときは、`common/build-essential` を kits に入れる
+- C コンパイラが無いと、Go は自動で cgo を無効にしてビルドする。逆に、cgo を使うつもりが無くても `common/build-essential` があると cgo が有効になる (`rust/rustup-install` を入れたときなど)
 
 ### インストールのタイミング
 

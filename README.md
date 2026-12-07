@@ -38,6 +38,17 @@ sbx settings set kit.allowedSources '["docker.io/","dhi.io/","github.com/nonuple
 
 作成済みの sandbox は作成時のキットを使い続けます。mixin の更新を反映するには、sandbox を作り直してください。
 
+## kit の依存
+
+一部の mixin は、ほかの mixin を必須にしています（`requires`）。必須の mixin を kits に入れ忘れると、sandbox の作成が次のようなエラーで失敗します。
+
+```
+- .../v3-mixins/rust/rustup-install requires "build-essential" but nothing in the set provides it; add a kit that provides com.docker.kit/build-essential
+```
+
+`com.docker.kit/` は、名前空間の無い名前に付く既定の名前空間で、エラーでは名前が正規化されて表示されるだけです。Docker の公式の kit が必要なわけではありません。
+その名前を provides する mixin（この例では `common/build-essential`）を kits に追加してください。どの mixin が必要かは、各 mixin の README の「依存」の節に書いてあります。
+
 ## 開発時
 
 ドキュメントを参照しやすいように、先にcloneするのがおすすめです。

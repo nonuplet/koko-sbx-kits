@@ -27,6 +27,7 @@ kits:
 ## 依存
 
 - `node-dist` (任意): `node/node-dist` を kits に入れると、その後に実行される
+- `build-essential` (任意): `common/build-essential` を kits に入れると、その後に実行される。C コンパイラを使うツール (`go:` / `cargo:` バックエンドなど) を `mise install` で入れるときに入れる
 - `mise` を provides する。他の kit は `requires: ["mise"]` / `integrates: ["mise"]` で、この kit の後に実行される。provides のバージョンは mise 本体ではなくこの kit のバージョンなので、mise 本体のバージョンでの制約には使えない
 
 ## 注意点

@@ -1,13 +1,12 @@
 # rustup-install
 
-rustup と、Rust のビルドに使うリンカ (build-essential) を入れる
+rustup を入れる
 
 ## sandbox への変更
 
-- `build-essential` が apt で入る
 - `rustup` が公式のインストーラで `~/.cargo` / `~/.rustup` (agent ユーザ) に入り、`~/.cargo/bin` が PATH に追加される
 - インストール用のスクリプトが `/usr/local/lib/sbx-kits/rustup-install/install.sh` に置かれる
-- install hook の実行中だけ、apt のミラー、`sh.rustup.rs`、`static.rust-lang.org` への接続が許可される
+- install hook の実行中だけ、`sh.rustup.rs`、`static.rust-lang.org` への接続が許可される
 
 ## 使い方
 
@@ -19,6 +18,7 @@ kits:
 
 ## 依存
 
+- `build-essential`: `common/build-essential` も kits に入れる (Rust のビルドに使うリンカ)
 - `rustup-install` を provides する。`rust/rust-setup` は `requires: ["rustup-install"]` で、この kit の後に実行される
 
 ## 注意点

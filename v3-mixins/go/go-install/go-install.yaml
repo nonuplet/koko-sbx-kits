@@ -3,7 +3,7 @@
 schemaVersion: "3"
 kind: mixin
 displayName: go-install
-description: go.dev から Go を入れ、cgo を使うときはビルドツール (build-essential) も入れる
+description: go.dev から Go を入れる
 
 # go-setup / gopls が integrates: ["go-install"] で、この kit の後に動くようにするため。
 # args.version の既定の auto はバージョンの形ではないので、provides のバージョンは kit 自体のバージョンになる
@@ -26,42 +26,13 @@ args:
     # 使える文字は go-setup の dir と揃える
     pattern: '^(\.|[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)$'
     description: go.mod のあるディレクトリ (ワークスペースからの相対パス)。go.work / go.mod はここからワークスペースのルートまでさかのぼって探す
-  cgo:
-    default: "false"
-    enum: ["true", "false"]
-    description: true にすると、cgo に要る C コンパイラ (build-essential) を入れる。go test -race や、C のコードを含むパッケージのビルドに要る
 
+# cgo に要る C コンパイラは入れない。Go を mise などで入れるときも同じ方法で入れられるよう、common/build-essential に分けている
 capabilities:
-  - type: com.docker.sandbox/network-policy@2
-    description: sandbox の作成中だけ、apt のミラーへの接続を許可する (cgo が true のときの build-essential のインストール用)
-    config:
-      # install hook の実行中だけ開く。runtime では何も開けない。
-      # go.dev / dl.google.com は requires の go-dist が install で許可している。
-      # network policy は args で切り替えられないので、cgo が false でも apt のミラーは開く
-      install:
-        allow:
-          - deb.debian.org
-          - dhi.io
-
   - type: com.docker.sandbox/lifecycle@1
-    description: Go と、cgo に要るビルドツールを入れる
+    description: Go を入れる
     config:
       install:
-        # Go は gcc が無いと自動で cgo を無効にしてビルドするので、cgo を使わないときは入れない。
-        # args は argv で渡し、シェルのコードとして解釈させない ($0 が bash、$1 が --cgo=...)
-        - description: cgo が true なら、C コンパイラ (build-essential) を入れる
-          user: "0"
-          command:
-            - bash
-            - -c
-            - |
-              if [ "$1" != --cgo=true ]; then
-                echo "cgo が false なので、build-essential のインストールを飛ばす"
-                exit 0
-              fi
-              apt-get update -qq && apt-get install -y -o DPkg::Lock::Timeout=120 build-essential
-            - bash
-            - "--cgo=${{ kit.args.cgo }}"
         # スクリプトは go-install.dockerfile で入れ、args は argv で渡す。
         # agent の所有のディレクトリに入れるので、agent ユーザで動かす
         - description: Go を入れる
