@@ -1,0 +1,36 @@
+# Orca の Cloud VM (environment recipe) から、sbx-create.sh が作る sandbox の sbxenv。
+# 動作確認用の最小構成。sandbox の名前は sbx-create.sh が --name で付けるので、name は手で試すとき用。
+# 相対パスはこのファイルのディレクトリから解決される
+schemaVersion: "1"
+name: orca-cloudvm
+agent: shell
+
+# このリポジトリを clone モードで使う。作業ごとに sandbox の中に別の clone ができる。
+# clone モードではホストのリポジトリは読み取り専用 (/run/sandbox/source) なので、このファイルを workspace の中に置いてもよい
+workspace:
+  path: ../../
+  clone: true
+
+kits:
+  # base + Claude Code
+  - docker.io/sbx/shell:1.1.0
+  - docker.io/sbx/claude-mixin:2.1.333
+
+  # Git の user.name / user.email
+  - ../../v3-mixins/common/common
+
+  # Orca のサーバ。sandbox の起動のたびに orca-ide serve が 16768 で待ち受ける。
+  # 版はホストの Orca に合わせる
+  - source: ../../v3-mixins/tools/orca-remote-server
+    args:
+      version: 1.4.292
+
+# host を省略して、空いているポートを sbx に選ばせる (sandbox ごとに別の番号になる)。
+# 番号は sbx-create.sh が sbx port ls で調べ、ペアリング URL に書き込む。
+# 起動のたびに番号が変わるので、sandbox を再起動したらペアリングし直しになる
+ports:
+  - sandbox: 16768
+
+sandboxOptions:
+  cpus: 2
+  memory: 4g
