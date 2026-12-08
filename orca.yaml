@@ -1,6 +1,0 @@
-# Orca の Cloud VM 機能を使って、sbxに接続する場合に使用する。
-environmentRecipes:
-  - id: koko-sbx-kits
-    name: koko-sbx-kits
-    create: ./examples/orca-sbx-cloudvm/sbx-create.sh
-    destroy: ./examples/orca-sbx-cloudvm/sbx-destroy.sh
