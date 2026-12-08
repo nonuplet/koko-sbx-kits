@@ -47,20 +47,38 @@ if [ ! -x "$bin" ]; then
 	exit 0
 fi
 
+# kit の args の pattern では桁数しか絞れないので、範囲はここで確かめる。
+# background の hook なので、エラーはログにも残す
+if ! [[ "$port" =~ ^[0-9]+$ ]] || [ "$port" -lt 1 ] || [ "$port" -gt 65535 ]; then
+	echo "port は 1〜65535 で指定する: $port" | tee -a "$log" >&2
+	exit 1
+fi
+
 # startup hook は起動のたびに動くので、二重に起動しない。
-# stop / start の後は前の pid が別のプロセスに使われていることがあるので、コマンドラインも確かめる
+# 保存した pid は exec する前の serve.sh の pid で、起動の手順は毎回同じなので、
+# stop / start の後にこの serve.sh 自身が同じ pid になることがある。自分の pid なら飛ばし、
+# 別のプロセスに使われていることもあるので、サーバ (orcad の serve) のコマンドラインかも確かめる
 if [ -f "$pidfile" ]; then
 	pid=$(cat "$pidfile")
-	cmdline=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null || true)
-	if [[ "$cmdline" == *orca* ]]; then
-		echo "Orca サーバは起動済み (pid $pid)" >>"$log"
-		exit 0
+	if [ -n "$pid" ] && [ "$pid" != "$$" ]; then
+		cmdline=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null || true)
+		if [[ "$cmdline" == */orcad/*serve* ]]; then
+			echo "Orca サーバは起動済み (pid $pid)" >>"$log"
+			exit 0
+		fi
 	fi
 fi
 
 echo "$$" >"$pidfile"
-# orca-pair が同じ接続先でペアリングを発行し直せるよう、保存しておく
-printf '%s\n' "$pairing_address" >"$state/pairing-address"
+# orca-pair が同じ接続先でペアリングを発行し直せるよう、保存しておく。
+# serve はポートの無い接続先に自分の待ち受けポートを補うが、別のプロセスの orca-ide pair がそれを知っているかは
+# 分からない (Orca の既定の 6768 を補うと、ホストのデスクトップ版の Orca を指してしまう)。
+# ポートが無ければ、ここで付けて保存する (pairingAddress の pattern は [ ] を許さないので、: があればポート付き)
+pair_address="$pairing_address"
+if [[ "$pair_address" != *:* ]]; then
+	pair_address="$pair_address:$port"
+fi
+printf '%s\n' "$pair_address" >"$state/pairing-address"
 printf '=== %s: orca-ide serve を起動する (port %s, pairing address %s, shell %s)\n' "$(date -Is)" "$port" "$pairing_address" "$login_shell" >>"$log"
 
 # --bind 0.0.0.0 にするのは、公開したポートへの通信が sandbox のどのインターフェースに届くか分からないため (未確認)。
