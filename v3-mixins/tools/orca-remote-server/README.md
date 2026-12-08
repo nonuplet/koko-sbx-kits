@@ -1,9 +1,10 @@
 # orca-remote-server
 
-sandbox の中で Orca のサーバ (orca-ide serve) を動かし、ホストの Orca から Remote Orca Server として接続できるようにする
+sandbox の中で Orca のheadlessサーバ (orca-ide serve) を動かし、ホストの Orca から Remote Orca Server として接続できるようにする
 
 > [!NOTE]
 > WSL の sbx と Windows の Orca の組み合わせでだけ動作を確認している。
+> macos や Linux などでは、素直に `sbx ssh` を使った方がよい。
 
 ## sandbox への変更
 
@@ -84,12 +85,23 @@ sbx stop "$sandbox" && sbx run -d --name "$sandbox"
 
 ## 注意点
 
-- `long-running@1` は `sbx kit add` では付けられない。sandbox の作成時に入れる
-- ホスト側のポートは kit では固定できない。sbxenv の `ports` か `sbx port publish` で固定する (固定しないと起動のたびに変わり、再ペアリングが要る)
-- **ホスト側のポートを Orca の既定の 6768 にしない**。ホストのデスクトップ版の Orca が 6768 で待ち受けているので、同じ番号で公開するとデスクトップ版の Orca につながる
+### Orca のセットアップ・更新
+
+- **ホスト側のポートを Orca 既定の 6768 にしない**。ホストのデスクトップ版の Orca が 6768 で待ち受けているため、ポートが被る
 - `pairingAddress` を変え忘れたときは、`orca-pair 127.0.0.1:<ホスト側のポート>` で接続先を指定して発行し直せる
 - Orca サーバは互換性のある版でないと接続できず、古いと機能が欠けることがある。ホストの Orca の更新に合わせてサーバも更新する
 - `orca-update` はサーバを止めるので、サーバの上で動いているターミナルやエージェントも、sandbox を再起動するまで使えなくなる。作業していないときに実行する
 - `orca-update` は Orca のターミナルからは実行できない (サーバを止めると、そのターミナルも閉じるため)。`sbx exec -it <sandbox> bash` などで入って実行する
+
+### 使用時の注意
+
+- 今のところ、**ホスト側の設定を、リモートに自動反映する仕組みはない**
+  - `orca-ide` に設定の import/export コマンドがなく、ブランチ名のprefixなど、手動で設定する必要がある。作業ごとにsandboxを作って運用するのは不向き。
 - エージェントの CLI と認証は sandbox の中のものが使われる (`sbx/claude-mixin` など)。ホストの Orca のログインは引き継がれない
 - サーバの起動は startup hook で行うので、sandbox の起動直後はまだ待ち受けていないことがある
+
+### sbx
+
+- `long-running@1` は `sbx kit add` では付けられない。sandbox の作成時に入れる
+- ホスト側のポートは kit では固定できない。sbxenv の `ports` で固定する。
+  - 一時的な設定であれば、 `sbx port publish` で固定してもよい (固定しないと起動のたびに変わり、再ペアリングが要る)
