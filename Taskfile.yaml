@@ -38,6 +38,21 @@ tasks:
       - task: dprint:check
       - task: shellcheck
 
+  kits:changed:
+    desc: 指定したタグから HEAD までに変わった kit の一覧 (例 task kits:changed -- v0.1.0)。省略すると直近のタグと比べる
+    # Release の説明を書くときに使う。README.md だけの変更は、kit の動作が変わらないので除く。
+    # 改名は、消えた kit と増えた kit の両方が出るように --no-renames にする
+    silent: true
+    cmds:
+      - |
+        set -e
+        base="{{.CLI_ARGS}}"
+        if [ -z "$base" ]; then
+          base=$(git describe --tags --abbrev=0)
+        fi
+        files=$(git diff --name-only --no-renames "$base" HEAD -- 'v3-mixins/*/*/*' ':(exclude,glob)**/README.md')
+        printf '%s\n' "$files" | cut -d/ -f2-3 | sort -u
+
   refs:sync:
     desc: 参照用ドキュメント（kit spec / sbx docs）を .refs/ に最新化
     cmds:

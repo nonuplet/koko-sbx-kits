@@ -26,7 +26,7 @@ kits:
   - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/common/common"
 ```
 
-`ref=main` にすると、sandbox を作るたびに最新の構成を使います。バージョンを固定したい場合は、コミットの SHA を指定します。
+mixin の一覧は [v3-mixins/README.md](v3-mixins/README.md) に、組み合わせた例は [examples](examples/README.md) にあります。
 
 Git のキットは、既定の設定では読み込めません。ホストで一度、`kit.allowedSources` にこのリポジトリを追加しておきます。
 この設定はリスト全体を置き換えるので、先に今の値を確認し、残したいソースも一緒に指定してください。
@@ -39,7 +39,18 @@ sbx settings get kit.allowedSources
 sbx settings set kit.allowedSources '["docker.io/","dhi.io/","github.com/nonuplet/koko-sbx-kits"]'
 ```
 
-作成済みの sandbox は作成時のキットを使い続けます。mixin の更新を反映するには、sandbox を作り直してください。
+### バージョンの指定
+
+`ref` には `main` かタグを指定します。基本は `main` です。
+
+- `ref=main`: sandbox を作るときに、最新の構成を使います。
+- `ref=v0.1.0` のようなタグ: その版に固定します。`ref` は mixin ごとに指定できますが、関連する mixin どうし（各 mixin の README の「依存」の節にあるもの）は、同じタグにそろえてください。
+
+タグの番号は、`sbxenv.yaml` の修正が必要になり得る変更では真ん中（`v0.1.3` → `v0.2.0`）、それ以外の変更では最後（`v0.1.3` → `v0.1.4`）が上がります。変わった mixin と `sbxenv.yaml` の直し方は、[Releases](https://github.com/nonuplet/koko-sbx-kits/releases) に書きます。
+
+`main` が更新されても、作成済みの sandbox は作成時のキットを使い続けます。mixin の更新を反映するには、sandbox を作り直してください。
+
+作成済みの sandbox がある状態で `sbxenv.yaml` の `ref` を書き換えると、`sbx env run` で変更の確認が出ます。承認しないと起動しませんが、承認しても sandbox は消えません。変更は、次に作り直したときに反映されます。
 
 ## kit の依存
 
