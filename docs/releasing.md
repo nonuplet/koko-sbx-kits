@@ -14,5 +14,23 @@
   - 許可していた接続先を減らす
   - 必要な sbx のバージョンが上がる
 - 互換性の無い変更をマージする前に、タグの付いていない修正が `main` に残っていれば、先にタグを切る。切らないと、前の番号で固定している人にその修正が届かない。
-- Release の説明には、変わった kit の一覧を書く。互換性の無い変更には、`sbxenv.yaml` の直し方も書く。一覧は `task kits:changed` で出せる (直近のタグから HEAD まで)。
 - 切ったタグは動かさない。古いタグへの修正もせず、`main` に入れて新しいタグを切る。
+
+## 手順
+
+1. `main` を最新にして、前のタグから変わった kit の一覧を出す。
+
+   ```sh
+   git switch main
+   git pull
+   git fetch --tags
+   task kits:changed
+   ```
+
+2. GitHub の [新しい Release の画面](https://github.com/nonuplet/koko-sbx-kits/releases/new) を開き、次のように入力する。
+   - タグとタイトル: 新しい番号 (`v0.1.4` など)
+   - 対象のブランチ: `main`
+   - 説明: `templates/release-notes.md` の中身を貼り付け、1 の一覧にある kit をすべて書く
+3. 公開する。
+
+使う側は、説明に自分の使う kit が無ければ、そのまま番号を上げてよいと判断する。1 の一覧から漏らさない。
