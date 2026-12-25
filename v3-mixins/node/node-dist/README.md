@@ -12,7 +12,7 @@ proto や mise が nodejs.org から Node.js を入れて動かせるように�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/node/node-dist
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-dist"
 ```
 
 ## 依存

@@ -24,7 +24,7 @@ sandbox の中で Orca のheadlessサーバ (orca-ide serve) を動かし、ホ�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/tools/orca-remote-server
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/orca-remote-server"
 ports:
   - sandbox: 16768
     host: 16768
@@ -50,7 +50,7 @@ sbx exec "$sandbox" orca-pair
 ```yaml
 # sbxenv.yaml (2 つ目の sandbox)
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/tools/orca-remote-server
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/orca-remote-server"
     args:
       pairingAddress: "127.0.0.1:16769"
 ports:

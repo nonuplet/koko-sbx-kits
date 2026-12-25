@@ -2,6 +2,15 @@
 
 `sbxenv.yaml` の作例集です。
 
+## 使い方
+
+1. ホストの `kit.allowedSources` に、このリポジトリを追加しておく（[README.md](../README.md) の「他のプロジェクトから使う」を参照）
+2. 使いたいファイルを、自分のプロジェクトの直下に `sbxenv.yaml` という名前でコピーする
+3. プロジェクトに合わせて、`name` (sandbox の名前)、kits、`sandboxOptions` を直す
+4. プロジェクトの直下で `sbx env run` を実行する
+
+`workspace: .` は、`sbxenv.yaml` を置いたディレクトリをマウントします。`examples/` の中のまま実行すると、`examples/` がワークスペースになります。
+
 ## sbxenv ファイル
 
 | ファイル               | 内容                                                                     |

@@ -14,7 +14,7 @@
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/tools/dprint-setup
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/dprint-setup"
 ```
 
 ## 依存

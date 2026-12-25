@@ -19,7 +19,7 @@ sandbox の中で [Rex](https://www.superlogical.com/rex) のサーバを常駐�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/tools/rex-server
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/rex-server"
 ```
 
 ホストで `sbx setup ssh` を一度実行し、`<sandbox の名前>.sbx` に SSH で接続できるようにしておく。

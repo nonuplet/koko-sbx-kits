@@ -1,5 +1,5 @@
 schemaVersion: "1"
-name: kit-test
+name: example-proto-node-pnpm
 agent: shell
 workspace: .
 kits:
@@ -8,20 +8,20 @@ kits:
   - docker.io/sbx/claude-mixin:2.1.333
 
   # proto のインストールと node インストール用のネットワークポリシー
-  - ../v3-mixins/node/node-dist
-  - ../v3-mixins/proto/proto
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-dist"
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/proto/proto"
 
   # node_modules を bind mount で被せて、ホスト側と一緒にならないようにする
-  - source: ../v3-mixins/node/node-modules-bind
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-modules-bind"
     args:
       dirs: "." # `<project-root>/web のようなモノレポの場合は、 `web` を指定
 
   # パッケージのインストール
-  - ../v3-mixins/node/node-setup
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-setup"
 
   # (optional) これを入れるとsandbox内で自由に pnpm add できるようになる
   # サプライチェーン攻撃等の危険があるため注意!
-  - ../v3-mixins/node/npm-registry
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/npm-registry"
 
 # ホストの環境と相談して決めてください
 sandboxOptions:

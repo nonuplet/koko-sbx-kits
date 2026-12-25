@@ -1,5 +1,5 @@
 schemaVersion: "1"
-name: kit-test
+name: example-go
 agent: shell
 workspace: .
 kits:
@@ -9,24 +9,24 @@ kits:
 
   # Go のインストール用のネットワークポリシーと、Go のインストール
   # Go のバージョンは go.work / go.mod の toolchain / go の行 (無ければ最新の安定版) で決まる
-  - ../v3-mixins/go/go-dist
-  - ../v3-mixins/go/go-install
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-dist"
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-install"
   # cgo (go test -race など) を使う場合は、C コンパイラも入れる
-  # - ../v3-mixins/common/build-essential
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/common/build-essential"
 
   # 依存モジュールの取得
-  - ../v3-mixins/go/go-setup
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-setup"
 
   # Go の LSP (gopls) の最新版のインストール
-  - ../v3-mixins/go/gopls
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/gopls"
 
   # (optional) これを入れるとsandbox内で自由に go get / go install できるようになる
   # サプライチェーン攻撃等の危険があるため注意!
-  # - ../v3-mixins/go/go-proxy
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-proxy"
 
   # (optional) govulncheck の脆弱性データベースと、Go のドキュメントの参照
-  # - ../v3-mixins/go/go-vulndb
-  # - ../v3-mixins/go/go-docs
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-vulndb"
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-docs"
 
 sandboxOptions:
   cpus: 4

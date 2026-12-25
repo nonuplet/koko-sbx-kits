@@ -12,7 +12,7 @@
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/github/github-repo
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/github/github-repo"
     args:
       repo: <owner>/<name>
 ```

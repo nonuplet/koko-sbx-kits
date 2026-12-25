@@ -19,7 +19,7 @@
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/<group>/<name>
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/<group>/<name>"
 ```
 
 <!-- 以下の節は、該当するときだけ残す -->

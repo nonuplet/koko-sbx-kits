@@ -15,7 +15,7 @@ nodejs.org から Node.js を入れ、引数か package.json の packageManager 
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/node/node-install
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-install"
     args:
       version: "22" # 省略すると .node-version / .nvmrc、無ければ最新の LTS
       packageManager: pnpm@9 # 省略すると package.json の packageManager

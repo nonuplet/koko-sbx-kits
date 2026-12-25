@@ -14,7 +14,7 @@ Claude Code の bypass モードを管理設定で禁止する。
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/claude/claude-block-bypass
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/claude/claude-block-bypass"
 ```
 
 ## 注意点

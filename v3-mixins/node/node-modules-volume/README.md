@@ -13,7 +13,7 @@
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/node/node-modules-volume
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-modules-volume"
     args:
       projectDir: ${{ env.projectDir }}
 ```

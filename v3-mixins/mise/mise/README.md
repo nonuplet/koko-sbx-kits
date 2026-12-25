@@ -15,7 +15,7 @@ mise を入れ、ワークスペースの mise の設定 (mise.toml など) に�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/mise/mise
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/mise/mise"
 ```
 
 ## 引数

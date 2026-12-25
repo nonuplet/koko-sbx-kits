@@ -12,7 +12,7 @@ sandbox の中から、npm のレジストリへの、パッケージの取得�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/node/npm-registry
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/npm-registry"
 ```
 
 ## 注意点

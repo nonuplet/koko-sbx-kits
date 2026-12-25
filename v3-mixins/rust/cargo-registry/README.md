@@ -12,7 +12,7 @@ sandbox の中から、crates.io の index・crate 本体・検索 API への読
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/rust/cargo-registry
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/cargo-registry"
 ```
 
 ## 注意点

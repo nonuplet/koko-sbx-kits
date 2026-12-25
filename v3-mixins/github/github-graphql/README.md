@@ -11,7 +11,7 @@ GitHub の GraphQL API を許可し、`gh pr create` などを使えるように
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/github/github-graphql
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/github/github-graphql"
 ```
 
 リポジトリへの git fetch / push や REST の読み取りは、`github/github-repo` もあわせて kits に入れる。
