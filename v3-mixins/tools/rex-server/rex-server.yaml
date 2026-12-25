@@ -1,0 +1,105 @@
+# syntax=docker/sandbox-kit:3
+# $schema: https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: rex-server
+description: sandbox の中で Rex のサーバを常駐させ、ホストの Rex から SSH (<sandbox の名前>.sbx) で接続できるようにする
+
+# Claude Code を入れる kit (sbx/claude-mixin など) の後に動かす。
+# その kit の hook が ~/.claude/settings.json を書くので、先に動くと、rex skill setup が足した hook が上書きされるおそれがある
+integrates:
+  - "claude"
+
+# Rex は sbx の SSH を通して接続するので、ポートの公開も、runtime の network policy も要らない
+capabilities:
+  # startup hook でサーバを動かしていても、最後のセッションが切れると sandbox は止まる。
+  # sbx kit add では付けられないので、sandbox の作成時に入れる
+  - type: com.docker.sandbox/long-running@1
+
+  - type: com.docker.sandbox/network-policy@2
+    description: sandbox の作成中だけ、Rex の配布元 (superlogical.com) からのダウンロードを許可する
+    config:
+      # install hook の実行中だけ開く。runtime では何も開けない
+      install:
+        allow:
+          # インストーラ
+          - hosts: [pkgs.superlogical.com]
+            methods: [GET, HEAD]
+            paths: [/rex/install.sh]
+          # インストーラが読む、リリースの情報 (コミットと SHA-256) とアーカイブ本体
+          - hosts: [blob.superlogical.com]
+            methods: [GET, HEAD]
+            paths:
+              - /api/releases/rex/**
+              - /download/rex/**
+          # 上の 2 つのホストからのリダイレクト先 (install.sh の取得もここに飛ばされる)。
+          # パスの形は公開されていないので、method だけ絞る
+          - hosts: [dl.superlogical.com]
+            methods: [GET, HEAD]
+
+  - type: com.docker.sandbox/lifecycle@1
+    description: Rex と、Claude Code 用の Rex の skill / hook を入れ、sandbox の起動のたびに Rex のサーバを起動する
+    config:
+      install:
+        # --tarball は rex のバイナリだけを /usr/local/bin に入れる (SHA-256 はインストーラが確かめる)。
+        # apt 版に付いてくる systemd の unit は sandbox では使えないので、こちらにする。
+        # --tarball ではバージョンを指定できず、チャンネル (既定は stable) の最新版が入る。
+        # curl | sh では curl の失敗が終了コードに出ないので、一度ファイルに保存してから実行する
+        - description: Rex を入れる
+          user: "0"
+          command: |
+            set -e
+            script=$(mktemp)
+            curl -fsSL -o "$script" https://pkgs.superlogical.com/rex/install.sh
+            sh "$script" --tarball
+            rm -f "$script"
+            rex version
+        # apt 版には terminfo が付いてくるが、--tarball では入らないので、ここで入れる。
+        # Rex は terminfo と ssh の設定の両方が揃ったときだけ xterm-rex を使い、それ以外では xterm-256color で動く。
+        # 無くても困らないので、失敗しても sandbox の作成は止めない
+        - description: Rex の端末タイプ (xterm-rex) の terminfo を入れる
+          user: "0"
+          command: rex terminfo setup --system || echo "xterm-rex の terminfo を入れられなかったので、飛ばす" >&2
+        # skill と hook の中身は Rex のバージョンで変わるので、kit には同梱せず、入れた rex に作らせる。
+        # ~/.claude/skills は sbx の共有 skill のマウントで、既定では読み取り専用なので、skill の書き込みは失敗する。
+        # その場合も hook は settings.json に書かれるので、hook があれば成功とみなす (skill は次の hook で入れる)
+        - description: Claude Code に Rex の hook を入れる
+          user: "1000"
+          command: |
+            if ! command -v claude >/dev/null; then
+              echo "Claude Code が無いので、飛ばす"
+              exit 0
+            fi
+            rex skill setup --agent claude || grep -q rex "$HOME/.claude/settings.json"
+        # 一時ディレクトリを CLAUDE_CONFIG_DIR にして skill を作らせ、Claude Code が管理設定の skill として読む場所に置く。
+        # 一緒に作られる settings.json は使わない (hook は上で入れている)。
+        # 共有 skill のマウントが無い・書き込める場合は、上の hook で skill も入っているので、何もしない
+        - description: Claude Code に Rex の skill を入れる
+          user: "0"
+          command: |
+            if ! command -v claude >/dev/null || [ -e /home/agent/.claude/skills/rex ]; then
+              echo "Claude Code が無いか、skill が入っているので、飛ばす"
+              exit 0
+            fi
+            set -e
+            dir=$(mktemp -d)
+            CLAUDE_CONFIG_DIR="$dir" rex skill setup --agent claude
+            mkdir -p /etc/claude-code/.claude/skills
+            cp -r "$dir/skills/rex" /etc/claude-code/.claude/skills/
+            chmod -R a+rX /etc/claude-code/.claude
+            rm -rf "$dir"
+      # rex server start は、サーバが起動済みなら何もせずに成功するので、起動のたびに実行してよい。
+      # rex のコマンドが自動で起動したサーバは、セッションと接続が無くなると約 10 秒で終了するので、明示的に起動しておく。
+      # systemd が要る rex server install は、sandbox では使えない
+      startup:
+        - description: Rex のサーバを起動する
+          user: "1000"
+          # 失敗しても、sandbox の起動を止めない
+          background: true
+          # サーバのソケットは $XDG_RUNTIME_DIR/rex に、この変数が無ければ ~/.local/state/rex/run に作られる。
+          # hook には宣言した変数しか渡らないので、これを消すと SSH で接続した rex とソケットの場所がずれ、
+          # ここで起動したサーバに接続できなくなる
+          env: [XDG_RUNTIME_DIR]
+          # startup hook では SHELL=/bin/sh になっているので、ターミナルが sh で開かないよう、
+          # agent ユーザのログインシェルを渡す
+          command: [env, SHELL=/bin/bash, rex, server, start]
