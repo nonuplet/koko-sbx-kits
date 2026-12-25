@@ -16,6 +16,7 @@ kits:
   # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/cargo-registry"
   # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/rust-toolchain-registry"
 
+# ホストの環境と相談して決めてください
 sandboxOptions:
   cpus: 4
   memory: 6g

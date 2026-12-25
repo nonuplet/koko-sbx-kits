@@ -1,12 +1,17 @@
 # koko-sbx-kits
 
 Docker Sandboxes (`sbx`) の `Kit v3` と `sbxenv`をまとめたリポジトリです。
+個人で作っている非公式のもので、Docker 公式とは関係ありません。
 
 今のところ `sbx/shell` + `sbx/claude-mixin` のキットをベースにすることを前提にして検証しています。
 恐らく codex でも問題なく動くとは思いますが、サポートはしていません。
 
 各Kitは、実装時の sbx の最新版で検証しています。Kit v3はまだexperimentalなので、古いバージョンだと動かなかったり、意図しない挙動が起きる可能性があります。最新版で動かない場合は可能な限り対応します。
 またクラウドのsbxは複数の capabilities の挙動が違うため、サポートしていません。
+
+不具合の報告や修正は、Issue / PR で受け付けています。
+
+kit によっては、sandbox から接続できる先が増えます。使う前に、各 mixin の README の「sandbox への変更」の節で内容を確認してください。
 
 ## ディレクトリ構成
 
@@ -66,13 +71,6 @@ sbx settings set kit.allowedSources '["docker.io/","dhi.io/","github.com/nonuple
 
 ## 開発時
 
-ドキュメントを参照しやすいように、先にcloneするのがおすすめです。
-
-```sh
-task refs:sync
-```
-
-開発のルールは `docs` にあります。
-
+- [開発環境とセットアップ](docs/development.md)
 - [新しい mixin を作るとき](docs/creating-mixins.md)
 - [タグの付け方](docs/releasing.md)
