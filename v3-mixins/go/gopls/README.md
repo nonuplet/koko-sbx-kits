@@ -14,7 +14,7 @@ Go の LSP (gopls) の最新版を go install で入れる
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/gopls
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/gopls"
 ```
 
 ## 依存

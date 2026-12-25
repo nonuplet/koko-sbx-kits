@@ -12,7 +12,7 @@ Claude Code に Go の LSP プラグイン (gopls-lsp) を入れる
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/claude/plugin-gopls-lsp
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/claude/plugin-gopls-lsp"
 ```
 
 ## 依存

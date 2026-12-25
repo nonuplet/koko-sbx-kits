@@ -19,7 +19,7 @@ sandbox の中で [Rex](https://www.superlogical.com/rex) のサーバを常駐�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/tools/rex-server
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/rex-server"
 ```
 
 ホストで `sbx setup ssh` を一度実行し、`<sandbox の名前>.sbx` に SSH で接続できるようにしておく。
@@ -41,7 +41,6 @@ ssh "$sandbox.sbx" rex server status # 接続と、サーバが動いている�
 - `rex` のバージョンは固定できない。更新するときは sandbox を作り直す。ホストの Rex とバージョンを揃える必要はないが、離れすぎると接続を拒否される
 - sandbox を止めると、サーバの上で動いているプログラムも終了する。セッションは次の起動で復元されるが、中身は新しいシェルになる
 - `long-running@1` は `sbx kit add` では付けられない。sandbox の作成時に入れる
-- クラウドの sandbox (`sbx --cloud`) は `long-running@1` に対応していないので、この kit を入れると作成できない
 
 ### エージェントの skill / hook (`rex skill setup`)
 

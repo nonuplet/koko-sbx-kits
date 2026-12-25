@@ -11,7 +11,7 @@ sandbox の中から、Go のドキュメント (go.dev) とパッケージの�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/go-docs
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-docs"
 ```
 
 ## 注意点

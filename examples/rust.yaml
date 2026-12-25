@@ -1,5 +1,5 @@
 schemaVersion: "1"
-name: kit-test
+name: example-rust
 agent: shell
 workspace: .
 kits:
@@ -8,14 +8,15 @@ kits:
   - docker.io/sbx/claude-mixin:2.1.333
 
   # リンカ (build-essential), rustupのインストール, cargoのクレート追加
-  - ../v3-mixins/common/build-essential
-  - ../v3-mixins/rust/rustup-install
-  - ../v3-mixins/rust/rust-setup
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/common/build-essential"
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/rustup-install"
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/rust-setup"
 
   # (optional) rust-toolchain や cargo の registry へのアクセスを許可する場合
-  # - ../v3-mixins/rust/cargo-registry
-  # - ../v3-mixins/rust/rust-toolchain-registry
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/cargo-registry"
+  # - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/rust-toolchain-registry"
 
+# ホストの環境と相談して決めてください
 sandboxOptions:
   cpus: 4
   memory: 6g

@@ -1,5 +1,5 @@
 schemaVersion: "1"
-name: kit-test
+name: example-orca
 agent: shell
 workspace: .
 kits:
@@ -9,10 +9,10 @@ kits:
 
   # sandbox の中で Orca のサーバを動かし、ホストの Orca から Remote Orca Server として接続する
   # ペアリング URL は sbx exec <sandbox> orca-pair で発行し、更新は sandbox の中で orca-update を実行する
-  - ../v3-mixins/tools/orca-remote-server
+  - "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/orca-remote-server"
   # この kit を入れた sandbox を他にも動かしている場合は、上の行の代わりにこちらを使い、
   # ペアリング URL の接続先に、下の ports の host と同じポートを書く
-  # - source: ../v3-mixins/tools/orca-remote-server
+  # - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/tools/orca-remote-server"
   #   args:
   #     pairingAddress: "127.0.0.1:16769"
 

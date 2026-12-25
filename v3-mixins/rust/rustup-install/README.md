@@ -13,7 +13,7 @@ rustup を入れる
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/rust/rustup-install
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/rust/rustup-install"
 ```
 
 ## 依存

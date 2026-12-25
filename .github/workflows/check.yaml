@@ -1,0 +1,27 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # このリポジトリは Git の SHA-256 形式なので、対応している v6.0.3 以降を使う
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # mise.toml の dprint / shellcheck / task を入れる
+      - uses: jdx/mise-action@v5
+
+      - name: dprint のプラグインを入れる
+        run: dprint install
+
+      - run: task check

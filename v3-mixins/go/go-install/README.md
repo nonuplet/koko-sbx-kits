@@ -12,7 +12,7 @@ go.dev から Go を入れる
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/go-install
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-install"
     args:
       version: "1.23" # 省略すると go.work / go.mod に従う
 ```

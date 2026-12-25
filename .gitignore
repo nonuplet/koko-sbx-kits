@@ -77,6 +77,10 @@ result-*
 .vscode/
 .zed/
 
+### Claude Code
+.claude/settings.local.json
+**/.claude/.cc-writes/
+
 ### Project Settings
 tmp/
 .refs/

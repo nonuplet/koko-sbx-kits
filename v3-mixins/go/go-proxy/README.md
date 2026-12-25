@@ -12,7 +12,7 @@ sandbox の中から、Go のモジュールのプロキシ (proxy.golang.org) �
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/go-proxy
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-proxy"
 ```
 
 ## 注意点

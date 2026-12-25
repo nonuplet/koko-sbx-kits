@@ -14,7 +14,7 @@
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/node/node-modules-bind
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/node/node-modules-bind"
 ```
 
 ## 引数

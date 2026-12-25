@@ -14,7 +14,7 @@ proto を入れ、ワークスペースの `.prototools` にあるツールチ�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/proto/proto
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/proto/proto"
 ```
 
 ## 引数

@@ -11,7 +11,7 @@ sandbox の中から、govulncheck が使う Go の脆弱性データベース (
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/go-vulndb
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-vulndb"
 ```
 
 ## 注意点

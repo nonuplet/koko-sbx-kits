@@ -11,7 +11,7 @@ sandbox の作成中だけ、Go の配布元 (go.dev / dl.google.com) への接�
 ```yaml
 # sbxenv.yaml
 kits:
-  - source: ${{ env.fileDir }}/../v3-mixins/go/go-dist
+  - source: "git+https://github.com/nonuplet/koko-sbx-kits.git#ref=main&dir=v3-mixins/go/go-dist"
 ```
 
 ## 依存
