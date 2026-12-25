@@ -12,7 +12,8 @@ Docker Sandboxes (`sbx`) の `Kit v3` と `sbxenv`をまとめたリポジトリ
 
 - `examples`: `sbx env` で使える sbxenv ファイル例をまとめたディレクトリ
 - `v3-mixins`: Kit v3 の Mixin 集
-  - `templates/v3-mixin`: Kit v3 Mixinのテンプレート
+- `templates/v3-mixin`: Kit v3 Mixinのテンプレート
+- `docs`: このリポジトリの開発者向けのドキュメント
 
 ## 他のプロジェクトから使う
 
@@ -70,3 +71,8 @@ sbx settings set kit.allowedSources '["docker.io/","dhi.io/","github.com/nonuple
 ```sh
 task refs:sync
 ```
+
+開発のルールは `docs` にあります。
+
+- [新しい mixin を作るとき](docs/creating-mixins.md)
+- [タグの付け方](docs/releasing.md)

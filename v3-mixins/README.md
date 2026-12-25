@@ -82,34 +82,3 @@ Kit v3 のmixin集です。
 | [`dprint-setup`](tools/dprint-setup/README.md)             | dprint のプラグインを作成時に入れ、外へ接続せずに dprint を使えるようにする |
 | [`orca-remote-server`](tools/orca-remote-server/README.md) | Orca のサーバを動かし、ホストの Orca から接続できるようにする               |
 | [`rex-server`](tools/rex-server/README.md)                 | Rex のサーバを常駐させ、ホストの Rex から SSH で接続できるようにする        |
-
-## 新しい mixin を作るとき
-
-`templates/v3-mixin/` を `v3-mixins/<group>/<name>/` にコピーし、`__kit-name__.yaml` / `__kit-name__.dockerfile` を `<name>.yaml` / `<name>.dockerfile` にリネームして、`<...>` を埋める。
-
-- 末端のディレクトリ名 (`<name>`) はリポジトリ全体で一意にする。kit の handle は末端のディレクトリ名だけで決まり、グループ名は含まれないため。
-- 上の「一覧」に足す。
-- 使わない項目 (`provides` / `requires` / `integrates` / `args` や README の節) は消す。
-- イメージに入れるファイルが無い kit では `<name>.dockerfile` を消す。ファイルを入れるときは descriptor の `build:` を使わず `<name>.dockerfile` に書く。ファイルの有無で、build が走る kit かどうかを見分けられるようにするため。
-- lifecycle の hook のコマンドが長くなったら、スクリプトに分けて `<name>.dockerfile` で `/usr/local/lib/sbx-kits/<name>/` に入れ、hook からは args を argv で渡して呼ぶ。argv の要素は `"--name=${{ kit.args.name }}"` の形にする。値だけの `"${{ kit.args.name }}"` は展開後に型が変わり (`false` は bool、`123` は整数)、command が文字列のリストでなくなって validate で弾かれる。
-- descriptor のコメントにも `${{ kit.args.<name> }}` を書かない。コメントの中もビルドで展開され、宣言していない名前だとエラーになる。
-- capability の `description` にはユーザに見せる説明を書き、そう設定した理由は yaml のコメントに書く。README には書かない。
-
-## タグの付け方
-
-タグはリポジトリ全体に付け、`main` へのマージ後に GitHub の Release として作る。kit ごとのタグは、kit どうしの合う組み合わせが分からなくなるので付けない。
-
-| 変更         | 番号の例            | 切る時期         |
-| ------------ | ------------------- | ---------------- |
-| 互換性が無い | `v0.1.3` → `v0.2.0` | マージしたらすぐ |
-| それ以外     | `v0.1.3` → `v0.1.4` | きりのよいところ |
-
-- 使う側が `sbxenv.yaml` を直さないと、sandbox を作り直したときに失敗する・今までできたことができなくなる変更を、「互換性が無い」とする。
-  - kit の削除・改名・移動
-  - `requires` の追加
-  - 引数の削除・改名・必須化、既定値の変更
-  - 許可していた接続先を減らす
-  - 必要な sbx のバージョンが上がる
-- 互換性の無い変更をマージする前に、タグの付いていない修正が `main` に残っていれば、先にタグを切る。切らないと、前の番号で固定している人にその修正が届かない。
-- Release の説明には、変わった kit の一覧を書く。互換性の無い変更には、`sbxenv.yaml` の直し方も書く。一覧は `task kits:changed` で出せる (直近のタグから HEAD まで)。
-- 切ったタグは動かさない。古いタグへの修正もせず、`main` に入れて新しいタグを切る。
