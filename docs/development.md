@@ -42,6 +42,8 @@ task check # 整形漏れと shellcheck の確認
 sbx kit validate <kitのディレクトリ>
 ```
 
+`task check` は、PR と `main` への push でも GitHub Actions で実行される (`.github/workflows/check.yaml`)。`sbx kit validate` は実行されないので、kit を変えたときは手元で確認する。
+
 ### kit を動かして確認する
 
 `tmp/` (git 管理外) に確認用のディレクトリを作り、`sbxenv.yaml` を置いて `sbx env run` を実行する。kit を相対パスで書くと、手元の変更がそのまま使われる。
